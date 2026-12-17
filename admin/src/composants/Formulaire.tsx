@@ -1,5 +1,5 @@
 // Un formulaire réutilisable : décrit par une liste de champs, il sert pour un concours, un profil,
-// une étape, une épreuve ou une pièce.
+// une étape, une épreuve, une pièce, un communiqué, un QCM (avec ses réponses), un sujet (avec sa grille)…
 // - en modification : n'envoie que les champs changés ; « Enregistrer » est grisé tant que rien ne change ;
 // - en création : envoie les champs remplis, puis se vide.
 // L'erreur renvoyée par l'API (ex. « « Nom » est obligatoire ») s'affiche sous les boutons.
@@ -13,8 +13,10 @@ export interface Choix {
 export interface ChampForm {
   nom: string;
   libelle: string;
-  type: 'texte' | 'long' | 'entier' | 'nombre' | 'date' | 'url' | 'bool' | 'choix' | 'multi';
+  type: 'texte' | 'long' | 'entier' | 'nombre' | 'date' | 'url' | 'bool' | 'choix' | 'multi' | 'reponses' | 'grille';
   choix?: Choix[];
+  /** Pour « choix » : les choix dépendent d'un autre champ (ex. les thèmes de la matière choisie) */
+  choixSelon?: { champ: string; choix: Record<string, Choix[]> };
   vide?: string;     // pour « choix » : libellé du choix vide (ex. « Tous les profils ») ; absent = pas de choix vide
   requis?: boolean;
   large?: boolean;   // prend toute la largeur
@@ -22,20 +24,33 @@ export interface ChampForm {
 }
 
 type Donnees = Record<string, unknown>;
-type Etat = string | boolean | string[];
+interface LigneReponse { id?: number; texte: string; correcte: boolean }
+interface LigneCritere { critere: string; points: string }
+type Etat = string | boolean | string[] | LigneReponse[] | LigneCritere[];
+const NB_REPONSES = 4; // un QCM a 3 ou 4 réponses : la 4e ligne peut rester vide
 
 // Ce que l'API renvoie → ce que les champs affichent
 function versEtat(c: ChampForm, v: unknown): Etat {
   if (c.type === 'bool') return Boolean(v);
   if (c.type === 'multi') return ((v as unknown[] | null) ?? []).map(String).sort();
+  if (c.type === 'reponses') {
+    const r: LigneReponse[] = ((v as LigneReponse[] | null) ?? []).map(({ id, texte, correcte }) => ({ id, texte, correcte }));
+    while (r.length < NB_REPONSES) r.push({ texte: '', correcte: false });
+    return r;
+  }
+  if (c.type === 'grille') return ((v as { critere: string; points: number }[] | null) ?? []).map((g) => ({ critere: g.critere, points: String(g.points) }));
   return v === null || v === undefined ? '' : String(v);
 }
 // Ce que les champs affichent → ce qu'on envoie à l'API (« vide » devient null)
 function versEnvoi(c: ChampForm, e: Etat): unknown {
   if (c.type === 'multi') return (e as string[]).map(Number);
+  if (c.type === 'reponses') return (e as LigneReponse[]).filter((r) => r.texte.trim() !== '');
+  if (c.type === 'grille') return (e as LigneCritere[]).filter((g) => g.critere.trim() !== '' || g.points.trim() !== '');
   if (typeof e === 'boolean') return e;
   return (e as string).trim() === '' ? null : e;
 }
+const choixDe = (c: ChampForm, etat: Record<string, Etat>) =>
+  c.choixSelon ? c.choixSelon.choix[String(etat[c.choixSelon.champ])] ?? [] : c.choix ?? [];
 const pareil = (a: Etat, b: Etat) => JSON.stringify(a) === JSON.stringify(b);
 
 interface Props {
@@ -55,13 +70,27 @@ export function Formulaire({
 }: Props) {
   const initial = Object.fromEntries(champs.map((c) => [c.nom, versEtat(c, valeurs[c.nom])]));
   const [etat, setEtat] = useState<Record<string, Etat>>(initial);
+  // Les valeurs ont changé dans l'API (ex. après « Enregistrer ») : le formulaire repart de ce qui est en base
+  const cleInitial = JSON.stringify(initial);
+  const [base, setBase] = useState(cleInitial);
+  if (base !== cleInitial) {
+    setBase(cleInitial);
+    if (!creation) setEtat(initial);
+  }
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
   const [envoi, setEnvoi] = useState(false);
   const idForm = useId();
 
   const modifies = champs.filter((c) => !pareil(etat[c.nom], initial[c.nom]));
   const changer = (nom: string, v: Etat) => {
-    setEtat((e) => ({ ...e, [nom]: v }));
+    setEtat((e) => {
+      const suite = { ...e, [nom]: v };
+      // un choix qui dépend de ce champ (ex. le thème quand la matière change) n'est plus valable : on le vide
+      for (const c of champs) {
+        if (c.choixSelon?.champ === nom && !choixDe(c, suite).some((o) => String(o.valeur) === suite[c.nom])) suite[c.nom] = '';
+      }
+      return suite;
+    });
     setMessage(null);
   };
 
@@ -98,7 +127,7 @@ export function Formulaire({
     <form className="formulaire" onSubmit={envoyer}>
       <div className="champs">
         {champs.map((c) => (
-          <Saisie key={c.nom} id={`${idForm}-${c.nom}`} champ={c} valeur={etat[c.nom]} onChange={(v) => changer(c.nom, v)} />
+          <Saisie key={c.nom} id={`${idForm}-${c.nom}`} champ={c} choix={choixDe(c, etat)} valeur={etat[c.nom]} onChange={(v) => changer(c.nom, v)} />
         ))}
       </div>
       {avantBoutons}
@@ -121,8 +150,10 @@ export function Formulaire({
   );
 }
 
-function Saisie({ id, champ: c, valeur, onChange }: { id: string; champ: ChampForm; valeur: Etat; onChange: (v: Etat) => void }) {
-  const classe = `champ ${c.large || c.type === 'long' || c.type === 'multi' ? 'large' : ''}`;
+function Saisie({ id, champ: c, choix, valeur, onChange }: {
+  id: string; champ: ChampForm; choix: Choix[]; valeur: Etat; onChange: (v: Etat) => void;
+}) {
+  const classe = `champ ${c.large || ['long', 'multi', 'reponses', 'grille'].includes(c.type) ? 'large' : ''}`;
   const libelle = <>{c.libelle}{c.requis && <span className="requis" aria-hidden="true"> *</span>}</>;
   const aide = c.aide && <small className="muet">{c.aide}</small>;
 
@@ -133,6 +164,52 @@ function Saisie({ id, champ: c, valeur, onChange }: { id: string; champ: ChampFo
       </label>
     );
   }
+  if (c.type === 'reponses') {
+    const lignes = valeur as LigneReponse[];
+    const changerLigne = (i: number, l: Partial<LigneReponse>) =>
+      onChange(lignes.map((r, j) => (j === i ? { ...r, ...l } : l.correcte ? { ...r, correcte: false } : r)));
+    return (
+      <fieldset className={`${classe} multi reponses`}>
+        <legend>{libelle}</legend>
+        {aide}
+        <div className="lignes-reponses">
+          {lignes.map((r, i) => (
+            <div key={i} className={`reponse ${r.correcte ? 'bonne' : ''}`}>
+              <label className="case" title="Bonne réponse">
+                <input type="radio" name={id} checked={r.correcte} onChange={() => changerLigne(i, { correcte: true })} />
+                {String.fromCharCode(65 + i)}{r.correcte ? ' · bonne réponse' : ''}
+              </label>
+              <input aria-label={`Réponse ${String.fromCharCode(65 + i)}`} value={r.texte}
+                placeholder={i === NB_REPONSES - 1 ? 'Facultative (QCM à 3 réponses)' : ''}
+                onChange={(e) => changerLigne(i, { texte: e.target.value })} />
+            </div>
+          ))}
+        </div>
+      </fieldset>
+    );
+  }
+  if (c.type === 'grille') {
+    const lignes = valeur as LigneCritere[];
+    const total = lignes.reduce((t, g) => t + (Number(g.points.replace(',', '.')) || 0), 0);
+    const changerLigne = (i: number, l: Partial<LigneCritere>) => onChange(lignes.map((g, j) => (j === i ? { ...g, ...l } : g)));
+    return (
+      <fieldset className={`${classe} multi grille`}>
+        <legend>{libelle}</legend>
+        {aide}
+        {lignes.map((g, i) => (
+          <div key={i} className="critere">
+            <input aria-label={`Critère ${i + 1}`} placeholder="Critère (ex. Introduction)" value={g.critere} onChange={(e) => changerLigne(i, { critere: e.target.value })} />
+            <input aria-label={`Points du critère ${i + 1}`} placeholder="Points" inputMode="decimal" value={g.points} onChange={(e) => changerLigne(i, { points: e.target.value })} />
+            <button type="button" className="bouton secondaire petit" onClick={() => onChange(lignes.filter((_, j) => j !== i))}>Enlever</button>
+          </div>
+        ))}
+        <div className="actions">
+          <button type="button" className="bouton secondaire petit" onClick={() => onChange([...lignes, { critere: '', points: '' }])}>+ Ajouter un critère</button>
+          <span className={total === 20 ? 'succes' : 'muet'}>Total : {Math.round(total * 100) / 100} / 20 points</span>
+        </div>
+      </fieldset>
+    );
+  }
   if (c.type === 'multi') {
     const coches = valeur as string[];
     return (
@@ -140,7 +217,7 @@ function Saisie({ id, champ: c, valeur, onChange }: { id: string; champ: ChampFo
         <legend>{libelle}</legend>
         {aide}
         <div className="cases">
-          {(c.choix ?? []).map((o) => {
+          {choix.map((o) => {
             const v = String(o.valeur);
             return (
               <label key={v} className="case">
@@ -150,7 +227,7 @@ function Saisie({ id, champ: c, valeur, onChange }: { id: string; champ: ChampFo
               </label>
             );
           })}
-          {!c.choix?.length && <span className="muet">Aucun choix possible pour l'instant.</span>}
+          {!choix.length && <span className="muet">Aucun choix possible pour l'instant.</span>}
         </div>
       </fieldset>
     );
@@ -164,7 +241,7 @@ function Saisie({ id, champ: c, valeur, onChange }: { id: string; champ: ChampFo
     saisie = (
       <select {...commun} onChange={(e) => onChange(e.target.value)}>
         {(c.vide !== undefined || valeur === '') && <option value="">{c.vide ?? '— choisir —'}</option>}
-        {(c.choix ?? []).map((o) => <option key={o.valeur} value={o.valeur}>{o.libelle}</option>)}
+        {choix.map((o) => <option key={o.valeur} value={o.valeur}>{o.libelle}</option>)}
       </select>
     );
   } else {

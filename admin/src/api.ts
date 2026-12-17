@@ -1,6 +1,7 @@
 // Petites fonctions pour appeler l'API depuis le back-office
 import type {
-  Admin, CommuniqueAdmin, ConcoursAdminDetail, ConcoursAdminResume, Matiere, ReponseAlerte, ReponseConnexion,
+  Admin, CommuniqueAdmin, ConcoursAdminDetail, ConcoursAdminResume, FiltreContenu, ListeContenu, Matiere, MatiereAdmin,
+  ReponseAlerte, ReponseConnexion, ResultatImport, StatutContenu,
 } from '@pass-concours/shared';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
@@ -67,3 +68,21 @@ export const listeCommuniques = (concoursId: number) => appeler<CommuniqueAdmin[
 export const modifierCommunique = (id: number, donnees: unknown) => envoyer<null>('PUT', `/admin/communiques/${id}`, donnees);
 /** Enregistre l'alerte ; renvoie le nombre de candidats qui suivent le concours. */
 export const alerter = (id: number) => envoyer<ReponseAlerte>('POST', `/admin/communiques/${id}/alerter`);
+
+// ── Contenu (B3) : matières, QCM (questions), exercices, sujets ──
+export type CheminContenu = 'questions' | 'exercices' | 'sujets';
+export const matieresDetail = () => appeler<MatiereAdmin[]>('/admin/matieres/detail');
+
+export interface FiltresContenu { statut: FiltreContenu; matiere_id?: number | null; q?: string; page?: number }
+export function listeContenu(chemin: CheminContenu, f: FiltresContenu) {
+  const p = new URLSearchParams({ statut: f.statut, page: String(f.page ?? 1) });
+  if (f.matiere_id) p.set('matiere_id', String(f.matiere_id));
+  if (f.q?.trim()) p.set('q', f.q.trim());
+  return appeler<ListeContenu>(`/admin/${chemin}?${p}`);
+}
+export const ficheContenu = <T,>(chemin: CheminContenu, id: number) => appeler<T>(`/admin/${chemin}/${id}`);
+export const changerStatut = (chemin: CheminContenu, id: number, statut: StatutContenu) =>
+  envoyer<null>('POST', `/admin/${chemin}/${id}/statut`, { statut });
+/** essai = true : vérifie seulement ; false : importe tout (s'il n'y a aucune erreur) */
+export const importer = (chemin: CheminContenu, csv: string, essai: boolean) =>
+  envoyer<ResultatImport>('POST', `/admin/${chemin}/import`, { csv, essai });

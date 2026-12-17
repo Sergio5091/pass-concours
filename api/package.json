@@ -8,6 +8,7 @@
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
     "db:init": "node db/init.js",
+    "db:migrer": "node db/migrer.js",
     "seed": "node db/seed.js",
     "verifier": "node scripts/verifier.js"
   },

@@ -42,11 +42,21 @@ git init && git add . && git commit -m "Départ du projet Pass Concours"
 2. Copie `api/.env.example` en `api/.env` et remplace `MOT_DE_PASSE` par le tien.
 3. Crée les tables puis ajoute les 8 concours du Bénin :
    ```bash
-   npm run db:init     # → « Base créée : 22 tables »
+   npm run db:init     # → « Base créée : 30 tables »
    npm run seed        # → une ligne ✔ par concours
    npm run verifier    # affiche le parcours d'un candidat Douanes, pour contrôler
    ```
    ⚠️ `db:init` efface tout. À n'utiliser qu'au départ, jamais sur la vraie base en ligne.
+
+### Faire évoluer la base (sans rien effacer)
+
+Pour ajouter une table ou une colonne, ne touche pas à `schema.sql` : crée un nouveau fichier
+`api/db/migrations/002-ce-qui-change.sql` (numéro suivant), puis :
+```bash
+npm run db:migrer   # applique seulement les migrations pas encore passées
+```
+On peut le lancer sans risque, aussi sur la base en ligne. Ne modifie jamais une migration déjà appliquée :
+crée-en une nouvelle. Chaque migration se fait en entier ou pas du tout.
 
 ## Étape 3 — Lancer le serveur (API)
 

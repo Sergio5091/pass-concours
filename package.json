@@ -11,6 +11,7 @@
     "api": "npm run dev -w api",
     "admin": "npm run dev -w admin",
     "db:init": "npm run db:init -w api",
+    "db:migrer": "npm run db:migrer -w api",
     "seed": "npm run seed -w api",
     "verifier": "npm run verifier -w api",
     "mobile": "cd mobile && npx expo start"

@@ -84,13 +84,36 @@ Routes déjà prêtes :
 | `GET` · `POST /admin/concours/:id/communiques` | les communiqués d'un concours (les plus récents d'abord) · en ajouter un |
 | `PUT` · `DELETE /admin/communiques/:id` | corriger un communiqué · le supprimer (refusé si l'alerte est partie) |
 | `POST /admin/communiques/:id/alerter` | enregistrer l'alerte ; renvoie le nombre de candidats qui suivent le concours |
+| `GET /admin/matieres/detail` · `POST /admin/matieres` · `PATCH` · `DELETE /admin/matieres/:id` | les matières avec leurs thèmes, les concours qui les utilisent et le contenu (suppression : admin, refusée si la matière sert) |
+| `POST /admin/matieres/:id/themes` · `PATCH` · `DELETE /admin/themes/:id` | les thèmes d'une matière |
+| `GET` · `POST /admin/questions` · `GET` · `PATCH` · `DELETE /admin/questions/:id` | les QCM (liste filtrée par `statut`, `matiere_id`, `theme_id`, `q`, `page`) |
+| `POST /admin/questions/:id/statut` | changer l'état : `brouillon`, `a_relire`, `publiee`, `retiree` |
+| `POST /admin/questions/import` | importer un fichier CSV (`{ csv, essai }`) |
+| mêmes routes sous `/admin/exercices` et `/admin/sujets` | exercices (avec import) et sujets de rédaction (sans import) |
 
 Ce que le back-office envoie est vérifié par `api/src/admin/saisie.ts` : chaque table y décrit ses champs une fois
-(`api/src/admin/concours.ts`, `api/src/admin/communiques.ts`). Un champ inconnu ou mal rempli est refusé avec un message clair.
+(`api/src/admin/concours.ts`, `api/src/admin/communiques.ts`, `api/src/admin/matieres.ts`, `api/src/admin/contenu.ts`). Un champ inconnu ou mal rempli est refusé avec un message clair.
 
 > **Alertes :** pour l'instant, `alerter` **enregistre** seulement l'alerte (date, nombre de candidats, qui l'a demandée).
 > Aucune notification ni aucun message WhatsApp ne part encore : l'envoi réel arrive en semaine 3 (Expo Notifications, WhatsApp).
 > Une alerte ne part qu'une fois par communiqué.
+
+### Le contenu : QCM, exercices et sujets
+
+Tout nouveau contenu est créé en **brouillon**. On l'envoie **à relire**, puis quelqu'un le **met en ligne**
+(seulement depuis « à relire » ou « retiré »). Un contenu en ligne ne se supprime pas : on le **retire**.
+Une question déjà jouée par des candidats ne se supprime jamais. Un sujet de rédaction ne passe en ligne
+qu'avec sa copie modèle et une grille d'au moins 2 critères qui fait 20 points.
+
+**Import CSV** (page « Questions (QCM) », bouton « Importer un fichier » ; un modèle se télécharge sur la page) :
+séparateur `;`, tabulation ou `,`, UTF-8 ou fichier Excel. Le fichier est d'abord vérifié, ligne par ligne ;
+s'il y a une seule erreur, rien n'est importé. Les lignes importées arrivent **à relire**, les thèmes inconnus
+sont créés. 500 lignes et 2 Mo au plus par fichier.
+
+| Contenu | Colonnes (l'ordre n'importe pas) |
+|---|---|
+| QCM | `matiere`, `theme`, `question`, `reponse_1` … `reponse_4` (la 4ᵉ peut rester vide), `bonne_reponse` (1–4 ou A–D), `explication`, `source`, `difficulte` (1–3 ou facile / moyen / difficile), `gratuite` (oui / non) |
+| Exercices | `matiere`, `theme`, `enonce`, `correction`, `resultat`, `source`, `difficulte`, `gratuit` |
 
 ## Étape 4 — Lancer le back-office
 

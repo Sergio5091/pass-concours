@@ -207,3 +207,142 @@ export interface ReponseAlerte {
   /** false tant que les notifications (Expo, WhatsApp) ne sont pas branchées : l'alerte est seulement enregistrée */
   envoi_reel: boolean;
 }
+
+// ─────────────────────────────────────────────
+// Back-office : le contenu (B3) — QCM, exercices, sujets de rédaction, matières et thèmes
+// ─────────────────────────────────────────────
+/** Circuit du cahier des charges : rédigé (brouillon) → relu (à relire) → publié. « Retiré » = plus visible, gardé pour l'historique. */
+export type StatutContenu = 'brouillon' | 'a_relire' | 'publiee' | 'retiree';
+export const LIBELLE_STATUT_CONTENU: Record<StatutContenu, string> = {
+  brouillon: 'Brouillon',
+  a_relire: 'À relire',
+  publiee: 'En ligne',
+  retiree: 'Retiré',
+};
+export const STATUTS_CONTENU = Object.keys(LIBELLE_STATUT_CONTENU) as StatutContenu[];
+
+export type TypeRedaction = 'dissertation' | 'composition' | 'cas_pratique';
+export const LIBELLE_TYPE_REDACTION: Record<TypeRedaction, string> = {
+  dissertation: 'Dissertation',
+  composition: 'Composition',
+  cas_pratique: 'Cas pratique',
+};
+export const TYPES_REDACTION = Object.keys(LIBELLE_TYPE_REDACTION) as TypeRedaction[];
+
+export const LIBELLE_DIFFICULTE: Record<number, string> = { 1: 'Facile', 2: 'Moyen', 3: 'Difficile' };
+
+export interface Theme {
+  id: number;
+  matiere_id: number;
+  nom: string;
+  ordre: number;
+}
+
+/** Compteur d'un type de contenu dans une matière */
+export interface CompteContenu {
+  total: number;
+  en_ligne: number;
+}
+
+/** Une matière dans la page Matières (B4) */
+export interface MatiereAdmin extends Matiere {
+  slug: string;
+  themes: Theme[];
+  concours: string[]; // les concours dont une épreuve utilise cette matière
+  qcm: CompteContenu;
+  exercices: CompteContenu;
+  sujets: CompteContenu;
+}
+
+/** Une ligne des listes QCM / exercices / sujets */
+export interface ContenuResume {
+  id: number;
+  matiere_id: number;
+  matiere: string;
+  theme_id: number | null;
+  theme: string | null;
+  extrait: string;      // le début de l'énoncé (ou du sujet)
+  statut: StatutContenu;
+  difficulte: number | null; // vide pour les sujets
+  type: TypeRedaction | null; // sujets seulement
+  gratuit: boolean;
+  signalements: number; // signalements pas encore traités (QCM seulement)
+  modifie_le: string;
+}
+
+export type FiltreContenu = StatutContenu | 'toutes' | 'signalees';
+
+/** GET /admin/questions (ou exercices, sujets) */
+export interface ListeContenu {
+  elements: ContenuResume[];
+  total: number; // nombre d'éléments qui correspondent au filtre (la liste est coupée par pages)
+  compte: Record<FiltreContenu, number>;
+}
+
+/** Le suivi commun à tout contenu */
+export interface SuiviContenu {
+  statut: StatutContenu;
+  cree_le: string;
+  modifie_le: string;
+  cree_par_nom: string | null;
+  publie_par_nom: string | null;
+  publie_le: string | null;
+}
+
+export interface ReponseQcm {
+  id?: number;
+  texte: string;
+  correcte: boolean;
+}
+
+export interface QuestionAdmin extends SuiviContenu {
+  id: number;
+  matiere_id: number;
+  theme_id: number | null;
+  enonce: string;
+  explication: string;
+  difficulte: number;
+  source: string | null;
+  gratuite: boolean;
+  reponses: ReponseQcm[];
+  signalements: { id: number; message: string; cree_le: string }[]; // pas encore traités
+}
+
+export interface ExerciceAdmin extends SuiviContenu {
+  id: number;
+  matiere_id: number;
+  theme_id: number | null;
+  enonce: string;
+  correction: string;
+  resultat: string | null;
+  difficulte: number;
+  source: string | null;
+  gratuit: boolean;
+}
+
+export interface CritereGrille {
+  critere: string;
+  points: number;
+}
+
+export interface SujetAdmin extends SuiviContenu {
+  id: number;
+  matiere_id: number;
+  theme_id: number | null;
+  type: TypeRedaction;
+  sujet: string;
+  plan_corrige: string;
+  copie_modele: string | null;
+  grille_criteres: CritereGrille[];
+  duree_minutes: number | null;
+  source: string | null;
+  gratuit: boolean;
+}
+
+/** POST /admin/questions/import (ou exercices) : vérification seule (essai) ou import réel */
+export interface ResultatImport {
+  lignes: number;                          // lignes de contenu lues dans le fichier
+  importes: number;                        // 0 tant que c'est un essai ou s'il y a des erreurs
+  erreurs: { ligne: number; message: string }[];
+  themes_crees: string[];                  // « Matière › Thème » créés (ou à créer) par l'import
+}

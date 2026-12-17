@@ -4,6 +4,7 @@ import { Router, type NextFunction, type Request, type Response } from 'express'
 import type { ReponseConnexion, SessionAdmin } from '@pass-concours/shared';
 import { pool } from '../db';
 import { adminDe, exigerAdmin } from './garde';
+import { adminCommuniques } from './communiques';
 import { adminConcours } from './concours';
 import { ErreurSaisie, Introuvable } from './saisie';
 import {
@@ -89,8 +90,9 @@ admin.delete('/sessions/:id', async (req, res) => {
   res.status(204).end();
 });
 
-// ───────── Saisie des concours (B1) ─────────
+// ───────── Saisie des concours (B1) et des communiqués (B2) ─────────
 admin.use(adminConcours);
+admin.use(adminCommuniques);
 
 // ───────── Erreurs : un message clair pour le back-office au lieu de « Erreur du serveur » ─────────
 admin.use((err: unknown, req: Request, res: Response, next: NextFunction) => {

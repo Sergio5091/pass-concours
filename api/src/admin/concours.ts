@@ -133,7 +133,8 @@ adminConcours.get('/concours', async (req, res) => {
   const pays = String(req.query.pays ?? 'BJ').toUpperCase();
   const { rows } = await pool.query<ConcoursAdminResume>(
     `SELECT c.id, c.pays, c.nom, c.organisme, c.annee_titre, c.statut, c.date_fin_dossier, c.publie, c.modifie_le,
-            SUM(p.places)::int AS places, COUNT(p.id)::int AS nb_profils
+            SUM(p.places)::int AS places, COUNT(p.id)::int AS nb_profils,
+            (SELECT count(*)::int FROM candidat_concours cc WHERE cc.concours_id = c.id) AS nb_suiveurs
        FROM concours c LEFT JOIN profils p ON p.concours_id = c.id
       WHERE c.pays = $1
       GROUP BY c.id
@@ -147,7 +148,8 @@ adminConcours.get('/concours', async (req, res) => {
 adminConcours.get('/concours/:id', async (req, res) => {
   const id = idDe(req);
   const base = await pool.query(
-    `SELECT c.*, SUM(p.places)::int AS places, COUNT(p.id)::int AS nb_profils
+    `SELECT c.*, SUM(p.places)::int AS places, COUNT(p.id)::int AS nb_profils,
+            (SELECT count(*)::int FROM candidat_concours cc WHERE cc.concours_id = c.id) AS nb_suiveurs
        FROM concours c LEFT JOIN profils p ON p.concours_id = c.id
       WHERE c.id = $1 GROUP BY c.id`, [id]);
   if (!base.rowCount) throw new Introuvable();
@@ -182,7 +184,7 @@ adminConcours.get('/concours/:id', async (req, res) => {
   const c = base.rows[0];
   const fiche: ConcoursAdminDetail = {
     id: c.id, pays: c.pays, nom: c.nom, organisme: c.organisme, annee_titre: c.annee_titre, statut: c.statut,
-    date_fin_dossier: c.date_fin_dossier, places: c.places, nb_profils: c.nb_profils, publie: c.publie,
+    date_fin_dossier: c.date_fin_dossier, places: c.places, nb_profils: c.nb_profils, nb_suiveurs: c.nb_suiveurs, publie: c.publie,
     modifie_le: c.modifie_le, description: c.description, url_inscription: c.url_inscription,
     date_debut_dossier: c.date_debut_dossier,
     profils: profils.rows,

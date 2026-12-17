@@ -152,6 +152,7 @@ export const FORMATS_EPREUVE = Object.keys(LIBELLE_FORMAT) as FormatEpreuve[];
 export interface ConcoursAdminResume extends ConcoursResume {
   publie: boolean;
   modifie_le: string;
+  nb_suiveurs: number; // candidats qui suivent ce concours (ceux qu'une alerte préviendrait)
 }
 
 export interface ProfilAdmin extends Profil {
@@ -187,4 +188,22 @@ export interface ConcoursAdminDetail extends ConcoursAdminResume {
 export interface Matiere {
   id: number;
   nom: string;
+}
+
+// ─────────────────────────────────────────────
+// Back-office : les communiqués (B2)
+// ─────────────────────────────────────────────
+/** Un communiqué tel que le back-office le gère (GET /admin/concours/:id/communiques) */
+export interface CommuniqueAdmin extends Communique {
+  numero: string | null;
+  alerte_envoyee: boolean;
+  alerte_le: string | null;            // vide pour les communiqués saisis avant le back-office
+  alerte_destinataires: number | null; // nombre de candidats prévenus
+}
+
+/** Réponse de POST /admin/communiques/:id/alerter */
+export interface ReponseAlerte {
+  destinataires: number;
+  /** false tant que les notifications (Expo, WhatsApp) ne sont pas branchées : l'alerte est seulement enregistrée */
+  envoi_reel: boolean;
 }

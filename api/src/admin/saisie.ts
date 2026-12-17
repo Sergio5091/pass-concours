@@ -71,7 +71,10 @@ function convertir(v: unknown, c: Champ): unknown {
     }
     case 'date': {
       const d = String(v);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || Number.isNaN(Date.parse(d))) throw faux('date attendue (AAAA-MM-JJ)');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw faux('date attendue (AAAA-MM-JJ)');
+      // le jour doit exister : JavaScript accepte « 2026-02-30 », mais pas PostgreSQL
+      const jour = new Date(`${d}T00:00:00Z`);
+      if (Number.isNaN(jour.getTime()) || jour.toISOString().slice(0, 10) !== d) throw faux("ce jour n'existe pas");
       return d;
     }
     case 'entier':

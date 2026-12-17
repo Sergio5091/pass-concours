@@ -2,6 +2,7 @@
 // Chaque page du menu vit dans src/pages/ (Concours.tsx d'abord ; communiqués, questions… sur le même modèle).
 import { useEffect, useState, type FormEvent } from 'react';
 import type { Admin } from '@pass-concours/shared';
+import { PageCommuniques } from './pages/Communiques';
 import { PageConcours } from './pages/Concours';
 import { connexion, deconnexion, estConnecte, moi, surDeconnexion } from './api';
 
@@ -63,6 +64,8 @@ function Connexion({ onConnecte }: { onConnecte: (a: Admin) => void }) {
 
 function BackOffice({ admin, onDeconnecte }: { admin: Admin; onDeconnecte: () => void }) {
   const [page, setPage] = useState('Concours');
+  const [concoursCommuniques, setConcoursCommuniques] = useState<number | null>(null); // concours ouvert depuis sa fiche
+  const ouvrirCommuniques = (id: number) => { setConcoursCommuniques(id); setPage('Communiqués'); };
   const seDeconnecter = () => deconnexion().finally(onDeconnecte);
   return (
     <div className="cadre">
@@ -70,7 +73,8 @@ function BackOffice({ admin, onDeconnecte }: { admin: Admin; onDeconnecte: () =>
         <div className="marque"><span className="pc">PC</span>Pass Concours · admin</div>
         <nav aria-label="Menu du back-office">
           {MENU.map((m) => (
-            <button key={m} className={m === page ? 'actif' : ''} aria-current={m === page ? 'page' : undefined} onClick={() => setPage(m)}>{m}</button>
+            <button key={m} className={m === page ? 'actif' : ''} aria-current={m === page ? 'page' : undefined}
+              onClick={() => { setPage(m); setConcoursCommuniques(null); }}>{m}</button>
           ))}
         </nav>
         <div className="compte">
@@ -80,7 +84,9 @@ function BackOffice({ admin, onDeconnecte }: { admin: Admin; onDeconnecte: () =>
         </div>
       </aside>
       <main className="contenu">
-        {page === 'Concours' ? <PageConcours admin={admin} /> : <><h1>{page}</h1><p className="muet">Page à construire (voir la maquette dans le fichier des maquettes).</p></>}
+        {page === 'Concours' ? <PageConcours admin={admin} onCommuniques={ouvrirCommuniques} />
+          : page === 'Communiqués' ? <PageCommuniques concoursInitial={concoursCommuniques} />
+          : <><h1>{page}</h1><p className="muet">Page à construire (voir la maquette dans le fichier des maquettes).</p></>}
       </main>
     </div>
   );

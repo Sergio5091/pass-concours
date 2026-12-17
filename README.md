@@ -81,9 +81,16 @@ Routes déjà prêtes :
 | `POST /admin/phases/:id/epreuves` · `PATCH` · `DELETE /admin/epreuves/:id` | les épreuves (avec `matiere_ids`) |
 | `POST /admin/concours/:id/pieces` · `PATCH` · `DELETE /admin/pieces/:id` | les pièces du dossier |
 | `GET /admin/matieres` | les matières, pour les épreuves |
+| `GET` · `POST /admin/concours/:id/communiques` | les communiqués d'un concours (les plus récents d'abord) · en ajouter un |
+| `PUT` · `DELETE /admin/communiques/:id` | corriger un communiqué · le supprimer (refusé si l'alerte est partie) |
+| `POST /admin/communiques/:id/alerter` | enregistrer l'alerte ; renvoie le nombre de candidats qui suivent le concours |
 
 Ce que le back-office envoie est vérifié par `api/src/admin/saisie.ts` : chaque table y décrit ses champs une fois
-(`api/src/admin/concours.ts`). Un champ inconnu ou mal rempli est refusé avec un message clair.
+(`api/src/admin/concours.ts`, `api/src/admin/communiques.ts`). Un champ inconnu ou mal rempli est refusé avec un message clair.
+
+> **Alertes :** pour l'instant, `alerter` **enregistre** seulement l'alerte (date, nombre de candidats, qui l'a demandée).
+> Aucune notification ni aucun message WhatsApp ne part encore : l'envoi réel arrive en semaine 3 (Expo Notifications, WhatsApp).
+> Une alerte ne part qu'une fois par communiqué.
 
 ## Étape 4 — Lancer le back-office
 
@@ -141,6 +148,7 @@ Règle : **une petite fonctionnalité à la fois**, testée, puis `git commit`.
 
 ## Où trouver quoi
 
-- Les maquettes de tous les écrans : le fichier des maquettes Pass Concours (Claude).
+- Les maquettes de tous les écrans : le fichier des maquettes Pass Concours (Claude). Le back-office suit les maquettes B1 à B9
+  (couleurs, polices Inter et Space Grotesk dans `admin/public/polices`).
 - Le cahier des charges complet : le document « cahier des charges complet ».
 - Ajouter un concours : copier un fichier de `api/db/seeds/`, le remplir, puis `npm run seed -- nom-du-fichier`.

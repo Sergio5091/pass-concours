@@ -1,5 +1,7 @@
 // Petites fonctions pour appeler l'API depuis le back-office
-import type { Admin, ConcoursAdminDetail, ConcoursAdminResume, Matiere, ReponseConnexion } from '@pass-concours/shared';
+import type {
+  Admin, CommuniqueAdmin, ConcoursAdminDetail, ConcoursAdminResume, Matiere, ReponseAlerte, ReponseConnexion,
+} from '@pass-concours/shared';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 
@@ -59,3 +61,9 @@ const envoyer = <T,>(method: string, chemin: string, corps?: unknown) =>
 export const creer = (chemin: string, donnees: unknown) => envoyer<{ id: number }>('POST', chemin, donnees);
 export const modifier = (chemin: string, donnees: unknown) => envoyer<null>('PATCH', chemin, donnees);
 export const supprimer = (chemin: string) => envoyer<null>('DELETE', chemin);
+
+// ── Communiqués (B2) ──
+export const listeCommuniques = (concoursId: number) => appeler<CommuniqueAdmin[]>(`/admin/concours/${concoursId}/communiques`);
+export const modifierCommunique = (id: number, donnees: unknown) => envoyer<null>('PUT', `/admin/communiques/${id}`, donnees);
+/** Enregistre l'alerte ; renvoie le nombre de candidats qui suivent le concours. */
+export const alerter = (id: number) => envoyer<ReponseAlerte>('POST', `/admin/communiques/${id}/alerter`);

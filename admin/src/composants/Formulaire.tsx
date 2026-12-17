@@ -46,9 +46,13 @@ interface Props {
   onSupprimer?: () => Promise<unknown>;
   confirmationSuppression?: string;
   children?: ReactNode;           // contenu affiché sous les boutons (ex. les épreuves d'une étape)
+  avantBoutons?: ReactNode;       // contenu entre les champs et les boutons (ex. la case « envoyer une alerte »)
+  libelleBouton?: string;         // à la place de « Ajouter » / « Enregistrer »
 }
 
-export function Formulaire({ champs, valeurs = {}, creation, onEnregistrer, onSupprimer, confirmationSuppression, children }: Props) {
+export function Formulaire({
+  champs, valeurs = {}, creation, onEnregistrer, onSupprimer, confirmationSuppression, children, avantBoutons, libelleBouton,
+}: Props) {
   const initial = Object.fromEntries(champs.map((c) => [c.nom, versEtat(c, valeurs[c.nom])]));
   const [etat, setEtat] = useState<Record<string, Etat>>(initial);
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
@@ -97,9 +101,10 @@ export function Formulaire({ champs, valeurs = {}, creation, onEnregistrer, onSu
           <Saisie key={c.nom} id={`${idForm}-${c.nom}`} champ={c} valeur={etat[c.nom]} onChange={(v) => changer(c.nom, v)} />
         ))}
       </div>
+      {avantBoutons}
       <div className="actions">
         <button className="bouton" disabled={envoi || (!creation && !modifies.length)}>
-          {creation ? 'Ajouter' : 'Enregistrer'}
+          {libelleBouton ?? (creation ? 'Ajouter' : 'Enregistrer')}
         </button>
         {!creation && modifies.length > 0 && (
           <button type="button" className="bouton secondaire" onClick={() => { setEtat(initial); setMessage(null); }}>

@@ -67,11 +67,11 @@ const champsPiece = (profils: Choix[]): ChampForm[] => [
 ];
 
 // ─────────────────────────────────────────────
-export function PageConcours({ admin }: { admin: Admin }) {
+export function PageConcours({ admin, onCommuniques }: { admin: Admin; onCommuniques: (id: number) => void }) {
   const [ouvert, setOuvert] = useState<number | null>(null);
   return ouvert === null
     ? <ListeConcours onOuvrir={setOuvert} />
-    : <EditeurConcours id={ouvert} admin={admin} onRetour={() => setOuvert(null)} />;
+    : <EditeurConcours id={ouvert} admin={admin} onRetour={() => setOuvert(null)} onCommuniques={onCommuniques} />;
 }
 
 function ListeConcours({ onOuvrir }: { onOuvrir: (id: number) => void }) {
@@ -127,7 +127,9 @@ function ListeConcours({ onOuvrir }: { onOuvrir: (id: number) => void }) {
 }
 
 // ─────────────────────────────────────────────
-function EditeurConcours({ id, admin, onRetour }: { id: number; admin: Admin; onRetour: () => void }) {
+function EditeurConcours({ id, admin, onRetour, onCommuniques }: {
+  id: number; admin: Admin; onRetour: () => void; onCommuniques: (id: number) => void;
+}) {
   const [c, setC] = useState<ConcoursAdminDetail | null>(null);
   const [matieres, setMatieres] = useState<Matiere[]>([]);
   const [erreur, setErreur] = useState('');
@@ -224,8 +226,8 @@ function EditeurConcours({ id, admin, onRetour }: { id: number; admin: Admin; on
 
       <section className="carte">
         <h2>Communiqués ({c.communiques.length})</h2>
-        <p className="muet">Ils se géreront dans la page Communiqués (prochaine étape, B2).</p>
         <ul>{c.communiques.map((m) => <li key={m.id}>{m.titre}{m.date_publication ? ` · ${dateFr(m.date_publication)}` : ''}</li>)}</ul>
+        <button className="bouton secondaire" onClick={() => onCommuniques(c.id)}>Ajouter ou modifier un communiqué</button>
       </section>
 
       {admin.role === 'admin' && <Suppression c={c} onSupprime={onRetour} />}

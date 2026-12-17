@@ -83,7 +83,7 @@ details.ajout { border-style: dashed; }
 .champs { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px 14px; }
 .champ { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .champ.large { grid-column: 1 / -1; }
-.champ > label { font-size: 12px; font-weight: 600; color: var(--muet); }
+.champ > label { display: block; font-size: 12px; font-weight: 600; color: var(--muet); } /* l'astérisque reste sur la même ligne */
 .champ small { font-size: 12px; }
 .requis { color: #B42318; }
 input, select, textarea { font: inherit; font-size: 14px; font-weight: 400; min-height: 38px; box-sizing: border-box; padding: 8px 12px; border: 1px solid var(--bord-champ); border-radius: 10px; background: #fff; color: var(--encre); min-width: 0; }
@@ -104,3 +104,16 @@ fieldset.multi legend { font-size: 12px; font-weight: 600; color: var(--muet); p
 .succes { color: var(--vert-fonce); font-weight: 600; }
 .zone-danger { border-color: #E4A9A3; }
 .zone-danger .bouton { margin-top: 10px; }
+
+/* ── Page Communiqués (B2, maquette B3) ── */
+.selecteur { display: flex; flex-direction: column; gap: 6px; }
+.selecteur select { max-width: 520px; }
+.selecteur p { margin: 0; }
+label.case.alerte { font-size: 14px; }
+label.case.alerte input { width: 18px; height: 18px; }
+.annonce { display: flex; flex-direction: column; gap: 4px; }
+.annonce p { margin: 0; }
+.annonce.ok { border-color: #A9D4BA; background: var(--vert-clair); color: var(--vert-fonce); }
+.annonce.pas-ok { border-color: #E4A9A3; background: #FDECEA; color: #B42318; }
+.carte .entete h2 { margin: 0; }
+tr.choisi .badge.oui { background: #fff; }

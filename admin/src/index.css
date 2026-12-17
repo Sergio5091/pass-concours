@@ -1,0 +1,26 @@
+/* Couleurs Pass Concours (les mêmes que dans les maquettes) */
+:root { --vert: #0E7A47; --vert-fonce: #0A5C35; --vert-clair: #E3F2E9; --encre: #16231C; --muet: #56635B; --fond: #F5F6F1; --ambre: #F2B230; --bord: #DDE3DC;
+  font-family: Inter, system-ui, sans-serif; color: var(--encre); background: var(--fond); line-height: 1.45; }
+body { margin: 0; }
+h1, h2, h3 { font-family: 'Space Grotesk', Inter, sans-serif; }
+.cadre { display: flex; flex-wrap: wrap; min-height: 100vh; }
+.menu { flex: 1 1 200px; background: var(--vert-fonce); padding: 18px 14px; box-sizing: border-box; }
+.marque { color: #fff; font-weight: 700; display: flex; align-items: center; gap: 8px; padding: 0 6px 14px; }
+.pc { background: var(--ambre); color: var(--encre); border-radius: 8px; padding: 4px 6px; font-size: 13px; }
+.menu nav { display: flex; flex-direction: column; gap: 2px; }
+.menu button { text-align: left; background: none; border: 0; color: #D6E6DC; padding: 9px 12px; border-radius: 10px; font: inherit; cursor: pointer; }
+.menu button.actif { background: var(--vert-clair); color: var(--vert-fonce); font-weight: 700; }
+.contenu { flex: 999 1 560px; min-width: 0; padding: 24px 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; }
+.contenu h1 { margin: 0; }
+.carte { background: #fff; border: 1px solid var(--bord); border-radius: 14px; padding: 16px; }
+.carte.table { padding: 0; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; min-width: 640px; }
+th { text-align: left; font-size: 12px; color: var(--muet); padding: 10px 12px; border-bottom: 1px solid var(--bord); }
+td { padding: 10px 12px; border-bottom: 1px solid #EEF0EB; }
+tr { cursor: pointer; } tr.choisi td { background: var(--vert-clair); }
+.lien { background: none; border: 0; padding: 0; font: inherit; color: var(--encre); text-align: left; cursor: pointer; }
+.badge { padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; background: #EEF0EB; color: var(--muet); white-space: nowrap; }
+.badge.inscriptions_ouvertes { background: #FFF1D6; color: #8A5A00; }
+.badge.a_venir, .badge.en_cours { background: var(--vert-clair); color: var(--vert-fonce); }
+.muet { color: var(--muet); margin: 0; }
+.erreur { color: #B42318; }

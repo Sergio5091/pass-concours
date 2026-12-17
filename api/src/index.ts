@@ -1,0 +1,26 @@
+// Point d'entrée du serveur Pass Concours
+import express from 'express';
+import cors from 'cors';
+import { pool } from './db';
+import { concours } from './routes/concours';
+
+const app = express();
+app.use(cors());           // le back-office (autre adresse) peut appeler l'API
+app.use(express.json());
+
+// Pour vérifier que le serveur et la base répondent
+app.get('/sante', async (_req, res) => {
+  const { rows } = await pool.query('SELECT count(*)::int AS n FROM concours');
+  res.json({ ok: true, concours: rows[0].n });
+});
+
+app.use('/concours', concours);
+
+// Toute erreur non prévue : on la note et on répond proprement
+app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  console.error(err);
+  res.status(500).json({ erreur: 'Erreur du serveur' });
+});
+
+const port = Number(process.env.PORT ?? 3000);
+app.listen(port, () => console.log(`✔ API Pass Concours sur http://localhost:${port}`));

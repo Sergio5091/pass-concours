@@ -1,0 +1,106 @@
+# Pass Concours
+
+L'application pour réussir son concours (Bénin d'abord). Un seul dossier, 4 parties :
+
+```
+pass-concours/
+├── shared/   les « formes » des données (un concours, une épreuve…), écrites une seule fois
+├── api/      le serveur : Node.js + Express + PostgreSQL. Il garde les concours, les questions, les paiements
+├── admin/    le back-office : site web (React + Vite) où l'équipe ajoute concours et questions
+└── mobile/   l'application du candidat : React Native + Expo (Android d'abord)
+```
+
+L'API, le back-office et l'application utilisent tous `shared/`. Si tu changes la forme d'un concours
+dans `shared/src/index.ts`, TypeScript te montre partout ce qu'il faut adapter.
+
+---
+
+## Étape 0 — Installer les outils (une seule fois)
+
+1. **Node.js 22** (version LTS) : https://nodejs.org
+2. **PostgreSQL 16** : https://www.postgresql.org/download/ — note bien le mot de passe de l'utilisateur `postgres`.
+3. **Git** : https://git-scm.com
+4. Sur ton téléphone Android : l'application **Expo Go** (Play Store).
+5. Un éditeur : **VS Code**.
+
+## Étape 1 — Récupérer le projet et installer les modules
+
+```bash
+cd pass-concours
+npm install                 # installe shared, api et admin
+cd mobile && npm install    # l'application s'installe à part
+cd ..
+git init && git add . && git commit -m "Départ du projet Pass Concours"
+```
+
+## Étape 2 — Créer la base de données
+
+1. Crée une base vide nommée `passconcours` :
+   ```bash
+   psql -U postgres -c "CREATE DATABASE passconcours"
+   ```
+2. Copie `api/.env.example` en `api/.env` et remplace `MOT_DE_PASSE` par le tien.
+3. Crée les tables puis ajoute les 8 concours du Bénin :
+   ```bash
+   npm run db:init     # → « Base créée : 22 tables »
+   npm run seed        # → une ligne ✔ par concours
+   npm run verifier    # affiche le parcours d'un candidat Douanes, pour contrôler
+   ```
+   ⚠️ `db:init` efface tout. À n'utiliser qu'au départ, jamais sur la vraie base en ligne.
+
+## Étape 3 — Lancer le serveur (API)
+
+```bash
+npm run api
+```
+Ouvre http://localhost:3000/sante → tu dois voir `{"ok":true,"concours":8}`.
+
+Routes déjà prêtes :
+| Adresse | Ce qu'elle renvoie |
+|---|---|
+| `GET /sante` | le serveur et la base répondent |
+| `GET /concours?pays=BJ` | la liste des concours publiés du Bénin |
+| `GET /concours/7` | la fiche complète : profils, étapes, épreuves, pièces, communiqués |
+
+## Étape 4 — Lancer le back-office
+
+Dans un **deuxième** terminal (laisse l'API tourner) :
+```bash
+cp admin/.env.example admin/.env
+npm run admin
+```
+Ouvre l'adresse affichée (souvent http://localhost:5173) → menu Concours → clique sur un concours pour voir sa fiche.
+
+## Étape 5 — Lancer l'application sur ton téléphone
+
+1. Ton téléphone et ton ordinateur doivent être sur le **même Wi-Fi**.
+2. Trouve l'adresse IP de ton ordinateur (`ipconfig` sur Windows, `ip a` sur Linux), par exemple `192.168.1.20`.
+3. Copie `mobile/.env.example` en `mobile/.env` et mets : `EXPO_PUBLIC_API_URL=http://192.168.1.20:3000`
+4. Dans un **troisième** terminal :
+   ```bash
+   npm run mobile
+   ```
+5. Scanne le QR code avec **Expo Go** → tu vois la liste des concours du Bénin.
+
+---
+
+## Ordre de travail conseillé (8 semaines)
+
+| Semaines | Quoi | Pourquoi |
+|---|---|---|
+| 1 | Ce qui est ici + mettre le projet sur GitHub | Une base qui marche, sauvegardée |
+| 2–3 | **API + back-office** : ajouter / modifier un concours, un communiqué, une question (QCM), un sujet | L'équipe commence à écrire les questions tout de suite |
+| 3 | Connexion par code SMS (API + écran Connexion) | Chaque candidat a son compte |
+| 4–5 | **Application** : navigation (expo-router), fiche du concours, mon dossier, réviser (QCM) | Les écrans A1 à A11 des maquettes |
+| 5 | Hors connexion : télécharger les questions dans **expo-sqlite** | Réviser sans internet |
+| 6 | Épreuves blanches + résultats + progrès | Écrans A13 à A16 |
+| 7 | Paiement FedaPay ou Kkiapay + pass, notifications | Écran A17, alertes |
+| 8 | Tests avec 10 candidats, corrections, mise en ligne (EAS Build → Play Store), site web | Lancement |
+
+Règle : **une petite fonctionnalité à la fois**, testée, puis `git commit`.
+
+## Où trouver quoi
+
+- Les maquettes de tous les écrans : le fichier des maquettes Pass Concours (Claude).
+- Le cahier des charges complet : le document « cahier des charges complet ».
+- Ajouter un concours : copier un fichier de `api/db/seeds/`, le remplir, puis `npm run seed -- nom-du-fichier`.

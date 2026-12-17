@@ -1,0 +1,88 @@
+// Les « formes » des données, écrites une seule fois et utilisées par l'API, le back-office et l'application.
+// Si tu ajoutes un champ ici, TypeScript te montre tous les endroits à mettre à jour.
+
+export type StatutConcours = 'a_venir' | 'inscriptions_ouvertes' | 'en_cours' | 'termine';
+export type TypePhase = 'dossier' | 'sport' | 'psychotechnique' | 'ecrit' | 'oral' | 'entretien' | 'pratique' | 'visite_medicale';
+export type FormatEpreuve = 'qcm' | 'redaction' | 'sportive' | 'pratique' | 'orale' | 'psychotechnique';
+
+/** Un concours dans la liste (écran Catalogue, site web) */
+export interface ConcoursResume {
+  id: number;
+  pays: string;            // 'BJ'
+  nom: string;
+  organisme: string;
+  annee_titre: number | null;
+  statut: StatutConcours;
+  date_fin_dossier: string | null; // '2025-11-28'
+  places: number | null;           // total de tous les profils
+  nb_profils: number;
+}
+
+export interface Epreuve {
+  id: number;
+  profil_id: number | null; // vide = commune à tous les profils
+  intitule: string;
+  format: FormatEpreuve;
+  duree_minutes: number | null;
+  coefficient: number | null;
+  note_eliminatoire: number | null;
+  details: string | null;
+  matieres: string[];
+}
+
+export interface Phase {
+  id: number;
+  ordre: number;
+  type: TypePhase;
+  nom: string;
+  eliminatoire: boolean;
+  profil_ids: number[];     // les profils qui passent cette phase
+  date_debut: string | null;
+  date_fin: string | null;
+  epreuves: Epreuve[];
+}
+
+export interface Profil {
+  id: number;
+  nom: string;
+  mode_recrutement: string;
+  diplome_requis: string;
+  age_min: number | null;
+  age_max: number | null;
+  places: number | null;
+  frais_inscription: number | null;
+  conditions_autres: string | null;
+}
+
+export interface Piece {
+  id: number;
+  libelle: string;
+  obligatoire: boolean;
+  profil_id: number | null; // vide = pour tous les profils
+}
+
+export interface Communique {
+  id: number;
+  titre: string;
+  date_publication: string | null;
+  url: string | null;
+  resume: string | null;
+}
+
+/** La fiche complète d'un concours (écran Fiche du concours) */
+export interface ConcoursDetail extends ConcoursResume {
+  description: string | null;
+  url_inscription: string | null;
+  date_debut_dossier: string | null;
+  profils: Profil[];
+  phases: Phase[];
+  pieces: Piece[];
+  communiques: Communique[];
+}
+
+export const LIBELLE_STATUT: Record<StatutConcours, string> = {
+  a_venir: 'Annoncé',
+  inscriptions_ouvertes: 'Inscriptions ouvertes',
+  en_cours: 'En cours',
+  termine: 'Terminé',
+};

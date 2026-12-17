@@ -45,3 +45,50 @@ input:focus { outline: 2px solid var(--vert); outline-offset: 1px; border-color:
 .bouton:disabled { opacity: .6; cursor: wait; }
 .petit { font-size: 13px; }
 .erreur { margin: 0; }
+
+/* ── Page Concours : éditeur (B1) ── */
+.entete { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.entete h1 { margin: 0 0 4px; }
+.retour { color: var(--vert-fonce); font-weight: 600; align-self: flex-start; }
+.carte h2 { margin: 0 0 6px; font-size: 18px; }
+.carte > .muet { margin-bottom: 10px; }
+.badge.publie { background: var(--vert); color: #fff; }
+.badge.brouillon { background: #FFF1D6; color: #8A5A00; }
+.publication { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; max-width: 360px; }
+
+/* Blocs repliables (un profil, une étape, une épreuve, une pièce) */
+details.bloc { border: 1px solid var(--bord); border-radius: 12px; margin-top: 8px; background: #fff; }
+details.bloc > summary { cursor: pointer; padding: 10px 14px; list-style-position: inside; }
+details.bloc[open] > summary { border-bottom: 1px solid var(--bord); background: #FAFBF8; border-radius: 12px 12px 0 0; }
+details.bloc > form, details.bloc > .sous-blocs { padding: 12px 14px; }
+details.ajout > summary { color: var(--vert-fonce); font-weight: 700; }
+details.ajout { border-style: dashed; }
+.sous-blocs { border-top: 1px dashed var(--bord); background: #FAFBF8; border-radius: 0 0 12px 12px; }
+.sous-blocs h3 { margin: 0 0 4px; font-size: 15px; }
+
+/* Formulaires */
+.formulaire { display: flex; flex-direction: column; gap: 12px; }
+.champs { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px 14px; }
+.champ { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.champ.large { grid-column: 1 / -1; }
+.champ > label { font-size: 13px; font-weight: 600; }
+.champ small { font-size: 12px; }
+.requis { color: #B42318; }
+input, select, textarea { font: inherit; font-weight: 400; padding: 8px 10px; border: 1px solid var(--bord); border-radius: 10px; background: #fff; color: var(--encre); min-width: 0; }
+textarea { resize: vertical; }
+select:focus, textarea:focus { outline: 2px solid var(--vert); outline-offset: 1px; border-color: var(--vert); }
+label.case { flex-direction: row; align-items: center; gap: 8px; font-weight: 400; font-size: 14px; }
+label.case input { width: 16px; height: 16px; padding: 0; accent-color: var(--vert); }
+.champ.case { align-self: end; padding-bottom: 8px; }
+fieldset.multi { border: 1px solid var(--bord); border-radius: 10px; padding: 8px 12px 10px; margin: 0; }
+fieldset.multi legend { font-size: 13px; font-weight: 600; padding: 0 4px; }
+.cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 12px; max-height: 220px; overflow-y: auto; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.bouton.secondaire { background: #fff; color: var(--vert-fonce); border: 1px solid var(--vert); }
+.bouton.secondaire:hover { background: var(--vert-clair); }
+.bouton.danger { background: #fff; color: #B42318; border: 1px solid #E4A9A3; }
+.bouton.danger:hover { background: #FDECEA; }
+.bouton:disabled:not(.danger) { cursor: not-allowed; }
+.succes { color: var(--vert-fonce); font-weight: 600; }
+.zone-danger { border-color: #E4A9A3; }
+.zone-danger .bouton { margin-top: 10px; }

@@ -1,5 +1,5 @@
 // Petites fonctions pour appeler l'API depuis le back-office
-import type { Admin, ConcoursResume, ConcoursDetail, ReponseConnexion } from '@pass-concours/shared';
+import type { Admin, ConcoursAdminDetail, ConcoursAdminResume, Matiere, ReponseConnexion } from '@pass-concours/shared';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 
@@ -48,6 +48,14 @@ export async function deconnexion() {
   }
 }
 
-// ── Concours ──
-export const listeConcours = (pays = 'BJ') => appeler<ConcoursResume[]>(`/concours?pays=${pays}`);
-export const ficheConcours = (id: number) => appeler<ConcoursDetail>(`/concours/${id}`);
+// ── Concours (back-office : publiés et non publiés) ──
+export const listeConcours = (pays = 'BJ') => appeler<ConcoursAdminResume[]>(`/admin/concours?pays=${pays}`);
+export const ficheConcours = (id: number) => appeler<ConcoursAdminDetail>(`/admin/concours/${id}`);
+export const listeMatieres = () => appeler<Matiere[]>('/admin/matieres');
+
+// ── Écriture : créer, modifier, supprimer (ex. creer('/admin/concours/7/profils', {...})) ──
+const envoyer = <T,>(method: string, chemin: string, corps?: unknown) =>
+  appeler<T>(chemin, { method, body: corps === undefined ? undefined : JSON.stringify(corps) });
+export const creer = (chemin: string, donnees: unknown) => envoyer<{ id: number }>('POST', chemin, donnees);
+export const modifier = (chemin: string, donnees: unknown) => envoyer<null>('PATCH', chemin, donnees);
+export const supprimer = (chemin: string) => envoyer<null>('DELETE', chemin);

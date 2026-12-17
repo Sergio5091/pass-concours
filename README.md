@@ -74,6 +74,16 @@ Routes déjà prêtes :
 | `POST /admin/connexion` | e-mail + mot de passe → code de session (back-office) |
 | `GET /admin/moi` · `POST /admin/deconnexion` | le compte connecté · fermer sa session |
 | `GET /admin/sessions` · `DELETE /admin/sessions/:id` | les sessions ouvertes · en fermer une à distance |
+| `GET /admin/concours` · `GET /admin/concours/:id` | tous les concours (publiés ou non) · la fiche à modifier |
+| `POST /admin/concours` · `PATCH` · `DELETE /admin/concours/:id` | créer · modifier (dont `publie`) · supprimer (admin seulement) |
+| `POST /admin/concours/:id/profils` · `PATCH` · `DELETE /admin/profils/:id` | les profils |
+| `POST /admin/concours/:id/phases` · `PATCH` · `DELETE /admin/phases/:id` | les étapes (avec `profil_ids`) |
+| `POST /admin/phases/:id/epreuves` · `PATCH` · `DELETE /admin/epreuves/:id` | les épreuves (avec `matiere_ids`) |
+| `POST /admin/concours/:id/pieces` · `PATCH` · `DELETE /admin/pieces/:id` | les pièces du dossier |
+| `GET /admin/matieres` | les matières, pour les épreuves |
+
+Ce que le back-office envoie est vérifié par `api/src/admin/saisie.ts` : chaque table y décrit ses champs une fois
+(`api/src/admin/concours.ts`). Un champ inconnu ou mal rempli est refusé avec un message clair.
 
 ## Étape 4 — Lancer le back-office
 

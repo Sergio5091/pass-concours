@@ -119,3 +119,72 @@ export interface SessionAdmin {
   navigateur: string | null;
   actuelle: boolean; // la session de celui qui demande
 }
+
+// ─────────────────────────────────────────────
+// Back-office : saisie des concours (B1)
+// ─────────────────────────────────────────────
+export const LIBELLE_TYPE_PHASE: Record<TypePhase, string> = {
+  dossier: 'Dépôt des dossiers',
+  sport: 'Épreuves sportives',
+  psychotechnique: 'Test psychotechnique',
+  ecrit: 'Épreuves écrites',
+  oral: 'Oral',
+  entretien: 'Entretien',
+  pratique: 'Épreuve pratique',
+  visite_medicale: 'Visite médicale',
+};
+
+export const LIBELLE_FORMAT: Record<FormatEpreuve, string> = {
+  qcm: 'QCM',
+  redaction: 'Rédaction',
+  sportive: 'Sportive',
+  pratique: 'Pratique',
+  orale: 'Orale',
+  psychotechnique: 'Psychotechnique',
+};
+
+// Les valeurs permises, dans l'ordre d'affichage (servent aussi à l'API pour vérifier la saisie)
+export const STATUTS_CONCOURS = Object.keys(LIBELLE_STATUT) as StatutConcours[];
+export const TYPES_PHASE = Object.keys(LIBELLE_TYPE_PHASE) as TypePhase[];
+export const FORMATS_EPREUVE = Object.keys(LIBELLE_FORMAT) as FormatEpreuve[];
+
+/** Un concours dans la liste du back-office : publiés et non publiés */
+export interface ConcoursAdminResume extends ConcoursResume {
+  publie: boolean;
+  modifie_le: string;
+}
+
+export interface ProfilAdmin extends Profil {
+  date_reference_age: string | null;
+}
+
+export interface EpreuveAdmin extends Epreuve {
+  ordre: number;
+  matiere_ids: number[];
+}
+
+export interface PhaseAdmin extends Omit<Phase, 'epreuves'> {
+  lieu: string | null;
+  description: string | null;
+  epreuves: EpreuveAdmin[];
+}
+
+export interface PieceAdmin extends Piece {
+  ordre: number;
+}
+
+/** La fiche complète, telle que le back-office la modifie (GET /admin/concours/:id) */
+export interface ConcoursAdminDetail extends ConcoursAdminResume {
+  description: string | null;
+  url_inscription: string | null;
+  date_debut_dossier: string | null;
+  profils: ProfilAdmin[];
+  phases: PhaseAdmin[];
+  pieces: PieceAdmin[];
+  communiques: Communique[];
+}
+
+export interface Matiere {
+  id: number;
+  nom: string;
+}

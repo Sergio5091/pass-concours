@@ -19,7 +19,11 @@ app.use('/concours', concours);
 app.use('/admin', admin); // back-office : connexion obligatoire (sauf /admin/connexion)
 
 // Toute erreur non prévue : on la note et on répond proprement
-app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+app.use((err: Error & { status?: number }, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  // erreur venant de la requête elle-même (ex. JSON mal formé) : 400, pas « erreur du serveur »
+  if (err.status && err.status >= 400 && err.status < 500) {
+    return res.status(err.status).json({ erreur: 'Requête mal formée' });
+  }
   console.error(err);
   res.status(500).json({ erreur: 'Erreur du serveur' });
 });

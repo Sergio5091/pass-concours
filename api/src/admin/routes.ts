@@ -1,9 +1,11 @@
 // Routes /admin : connexion de l'équipe et gestion des sessions.
 // Toutes les routes ajoutées ici APRÈS « admin.use(exigerAdmin) » demandent d'être connecté.
-import { Router } from 'express';
+import { Router, type NextFunction, type Request, type Response } from 'express';
 import type { ReponseConnexion, SessionAdmin } from '@pass-concours/shared';
 import { pool } from '../db';
 import { adminDe, exigerAdmin } from './garde';
+import { adminConcours } from './concours';
+import { ErreurSaisie, Introuvable } from './saisie';
 import {
   DUREE_SESSION, hacherJeton, hachageFactice, noterEchec, nouveauJeton, oublierEchecs, tropDEssais, verifierMotDePasse,
 } from './securite';
@@ -85,4 +87,27 @@ admin.delete('/sessions/:id', async (req, res) => {
     'DELETE FROM sessions WHERE id = $1 AND ($2 OR admin_id = $3)', [id, moi.role === 'admin', moi.id]);
   if (!rowCount) return res.status(404).json({ erreur: 'Session introuvable' });
   res.status(204).end();
+});
+
+// ───────── Saisie des concours (B1) ─────────
+admin.use(adminConcours);
+
+// ───────── Erreurs : un message clair pour le back-office au lieu de « Erreur du serveur » ─────────
+admin.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
+  if (err instanceof ErreurSaisie) return res.status(400).json({ erreur: err.message });
+  if (err instanceof Introuvable) return res.status(404).json({ erreur: 'Élément introuvable (déjà supprimé ?)' });
+  switch ((err as { code?: string })?.code) {
+    case '23505': // valeur en double
+      return res.status(409).json({ erreur: 'Cette valeur existe déjà (ex. une étape porte déjà ce numéro)' });
+    case '23503': // lien vers une ligne absente, ou ligne encore utilisée ailleurs
+      return res.status(409).json({
+        erreur: req.method === 'DELETE'
+          ? 'Impossible de supprimer : cet élément est encore utilisé (candidats, épreuves blanches…)'
+          : 'Un élément choisi (matière, profil…) n’existe pas',
+      });
+    case '23514': // règle de la base non respectée
+    case '22003': // nombre trop grand
+      return res.status(400).json({ erreur: 'Valeur refusée : vérifie les nombres saisis' });
+  }
+  next(err); // erreur imprévue : « Erreur du serveur », et le détail dans le terminal de l’API
 });

@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import type { Admin } from '@pass-concours/shared';
 import { PageCommuniques } from './pages/Communiques';
 import { PageConcours } from './pages/Concours';
+import { PageQcmExercices, PageSujets } from './pages/Contenu';
 import { PageMatieres } from './pages/Matieres';
 import { connexion, deconnexion, estConnecte, moi, surDeconnexion } from './api';
 
@@ -88,6 +89,8 @@ function BackOffice({ admin, onDeconnecte }: { admin: Admin; onDeconnecte: () =>
         {page === 'Concours' ? <PageConcours admin={admin} onCommuniques={ouvrirCommuniques} />
           : page === 'Communiqués' ? <PageCommuniques concoursInitial={concoursCommuniques} />
           : page === 'Matières' ? <PageMatieres admin={admin} />
+          : page === 'Questions (QCM)' ? <PageQcmExercices />
+          : page === 'Sujets de rédaction' ? <PageSujets />
           : <><h1>{page}</h1><p className="muet">Page à construire (voir la maquette dans le fichier des maquettes).</p></>}
       </main>
     </div>

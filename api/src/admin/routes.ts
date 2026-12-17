@@ -6,6 +6,8 @@ import { pool } from '../db';
 import { adminDe, exigerAdmin } from './garde';
 import { adminCommuniques } from './communiques';
 import { adminConcours } from './concours';
+import { adminContenu } from './contenu';
+import { adminMatieres } from './matieres';
 import { ErreurSaisie, Introuvable } from './saisie';
 import {
   DUREE_SESSION, hacherJeton, hachageFactice, noterEchec, nouveauJeton, oublierEchecs, tropDEssais, verifierMotDePasse,
@@ -90,9 +92,11 @@ admin.delete('/sessions/:id', async (req, res) => {
   res.status(204).end();
 });
 
-// ───────── Saisie des concours (B1) et des communiqués (B2) ─────────
+// ───────── Saisie des concours (B1), des communiqués (B2) et du contenu (B3 : matières, QCM, exercices, sujets) ─────────
 admin.use(adminConcours);
 admin.use(adminCommuniques);
+admin.use(adminMatieres);
+admin.use(adminContenu);
 
 // ───────── Erreurs : un message clair pour le back-office au lieu de « Erreur du serveur » ─────────
 admin.use((err: unknown, req: Request, res: Response, next: NextFunction) => {

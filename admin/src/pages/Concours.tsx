@@ -105,7 +105,7 @@ function ListeConcours({ onOuvrir }: { onOuvrir: (id: number) => void }) {
       {liste && (
         <div className="carte table">
           <table>
-            <thead><tr><th>Concours</th><th>Session</th><th>Profils</th><th>Places</th><th>Statut</th><th>Visibilité</th><th>Modifié le</th></tr></thead>
+            <thead><tr><th>Concours</th><th>Session</th><th>Profils</th><th>Places</th><th>Statut</th><th>Visible</th><th>Modifié le</th></tr></thead>
             <tbody>
               {liste.map((c) => (
                 <tr key={c.id} onClick={() => onOuvrir(c.id)}>
@@ -114,7 +114,7 @@ function ListeConcours({ onOuvrir }: { onOuvrir: (id: number) => void }) {
                   <td>{c.nb_profils}</td>
                   <td>{c.places ?? '—'}</td>
                   <td><span className={`badge ${c.statut}`}>{LIBELLE_STATUT[c.statut]}</span></td>
-                  <td><span className={`badge ${c.publie ? 'publie' : 'brouillon'}`}>{c.publie ? 'Publié' : 'Brouillon'}</span></td>
+                  <td><span className={`badge ${c.publie ? 'oui' : 'non'}`}>{c.publie ? 'Oui' : 'Non'}</span></td>
                   <td>{momentFr(c.modifie_le)}</td>
                 </tr>
               ))}

@@ -24,3 +24,24 @@ tr { cursor: pointer; } tr.choisi td { background: var(--vert-clair); }
 .badge.a_venir, .badge.en_cours { background: var(--vert-clair); color: var(--vert-fonce); }
 .muet { color: var(--muet); margin: 0; }
 .erreur { color: #B42318; }
+
+/* Compte connecté, en bas du menu */
+.menu { display: flex; flex-direction: column; }
+.compte { margin-top: auto; padding: 14px 12px 0; border-top: 1px solid rgba(255,255,255,.15); color: #fff; display: flex; flex-direction: column; gap: 2px; }
+.compte span { color: #D6E6DC; font-size: 13px; }
+.menu .compte button { padding: 8px 0 0; color: var(--ambre); text-decoration: underline; }
+
+/* Écran de connexion */
+.attente { padding: 24px; }
+.page-connexion { min-height: 100vh; display: grid; place-items: center; padding: 16px; box-sizing: border-box; }
+.connexion { width: min(380px, 100%); box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; padding: 28px; }
+.connexion h1 { margin: 0; font-size: 24px; }
+.marque.sombre { color: var(--encre); padding: 0; }
+label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; }
+input { font: inherit; font-weight: 400; padding: 10px 12px; border: 1px solid var(--bord); border-radius: 10px; background: #fff; color: var(--encre); }
+input:focus { outline: 2px solid var(--vert); outline-offset: 1px; border-color: var(--vert); }
+.bouton { font: inherit; font-weight: 700; background: var(--vert); color: #fff; border: 0; border-radius: 10px; padding: 11px 16px; cursor: pointer; }
+.bouton:hover { background: var(--vert-fonce); }
+.bouton:disabled { opacity: .6; cursor: wait; }
+.petit { font-size: 13px; }
+.erreur { margin: 0; }

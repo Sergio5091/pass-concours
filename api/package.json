@@ -10,7 +10,9 @@
     "db:init": "node db/init.js",
     "db:migrer": "node db/migrer.js",
     "seed": "node db/seed.js",
-    "verifier": "node scripts/verifier.js"
+    "verifier": "node scripts/verifier.js",
+    "admin:creer": "tsx src/scripts/creer-admin.ts",
+    "admin:deconnecter": "tsx src/scripts/deconnecter-admin.ts"
   },
   "dependencies": {
     "@pass-concours/shared": "*",

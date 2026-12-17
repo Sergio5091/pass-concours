@@ -86,3 +86,36 @@ export const LIBELLE_STATUT: Record<StatutConcours, string> = {
   en_cours: 'En cours',
   termine: 'Terminé',
 };
+
+// ─────────────────────────────────────────────
+// Back-office : les comptes de l'équipe
+// ─────────────────────────────────────────────
+/** admin : tout, y compris les comptes et les sessions des autres ; redacteur : le contenu */
+export type RoleAdmin = 'admin' | 'redacteur';
+
+export interface Admin {
+  id: number;
+  email: string;
+  nom: string;
+  role: RoleAdmin;
+}
+
+/** Réponse de POST /admin/connexion */
+export interface ReponseConnexion {
+  jeton: string; // à envoyer ensuite dans l'en-tête « Authorization: Bearer <jeton> »
+  admin: Admin;
+}
+
+/** Une connexion ouverte au back-office (GET /admin/sessions) */
+export interface SessionAdmin {
+  id: number;
+  admin_id: number;
+  admin_nom: string;
+  admin_email: string;
+  cree_le: string;
+  derniere_activite: string;
+  expire_le: string;
+  adresse_ip: string | null;
+  navigateur: string | null;
+  actuelle: boolean; // la session de celui qui demande
+}

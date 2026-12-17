@@ -3,6 +3,7 @@ import express from 'express';
 import cors from 'cors';
 import { pool } from './db';
 import { concours } from './routes/concours';
+import { admin } from './admin/routes';
 
 const app = express();
 app.use(cors());           // le back-office (autre adresse) peut appeler l'API
@@ -15,6 +16,7 @@ app.get('/sante', async (_req, res) => {
 });
 
 app.use('/concours', concours);
+app.use('/admin', admin); // back-office : connexion obligatoire (sauf /admin/connexion)
 
 // Toute erreur non prévue : on la note et on répond proprement
 app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {

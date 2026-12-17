@@ -71,15 +71,35 @@ Routes déjà prêtes :
 | `GET /sante` | le serveur et la base répondent |
 | `GET /concours?pays=BJ` | la liste des concours publiés du Bénin |
 | `GET /concours/7` | la fiche complète : profils, étapes, épreuves, pièces, communiqués |
+| `POST /admin/connexion` | e-mail + mot de passe → code de session (back-office) |
+| `GET /admin/moi` · `POST /admin/deconnexion` | le compte connecté · fermer sa session |
+| `GET /admin/sessions` · `DELETE /admin/sessions/:id` | les sessions ouvertes · en fermer une à distance |
 
 ## Étape 4 — Lancer le back-office
 
-Dans un **deuxième** terminal (laisse l'API tourner) :
-```bash
-cp admin/.env.example admin/.env
-npm run admin
-```
-Ouvre l'adresse affichée (souvent http://localhost:5173) → menu Concours → clique sur un concours pour voir sa fiche.
+1. Crée ton compte (une seule fois). Le mot de passe est demandé au clavier et ne s'affiche pas :
+   ```bash
+   npm run admin:creer -- ton@email.com "Ton nom" admin
+   ```
+2. Dans un **deuxième** terminal (laisse l'API tourner) :
+   ```bash
+   cp admin/.env.example admin/.env
+   npm run admin
+   ```
+3. Ouvre l'adresse affichée (souvent http://localhost:5173), connecte-toi → menu Concours → clique sur un concours.
+
+### Les comptes de l'équipe
+
+| Commande | Effet |
+|---|---|
+| `npm run admin:creer -- e-mail "Nom" admin` | crée un compte administrateur (tout, y compris les sessions des autres) |
+| `npm run admin:creer -- e-mail "Nom"` | crée un compte rédacteur (le contenu) |
+| la même commande sur un compte existant | change son mot de passe et ferme toutes ses sessions |
+| `npm run admin:deconnecter -- e-mail` | déconnecte la personne partout, tout de suite |
+| `npm run admin:deconnecter -- e-mail --bloquer` | déconnecte et bloque le compte |
+
+Chaque connexion crée une ligne dans la table `sessions` ; la base ne garde que l'empreinte du code, jamais le code.
+Une session se ferme après 7 jours sans activité. Toutes les routes `/admin/*` l'exigent, sauf `/admin/connexion`.
 
 ## Étape 5 — Lancer l'application sur ton téléphone
 

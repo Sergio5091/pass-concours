@@ -346,3 +346,85 @@ export interface ResultatImport {
   erreurs: { ligne: number; message: string }[];
   themes_crees: string[];                  // « Matière › Thème » créés (ou à créer) par l'import
 }
+
+// ─────────────────────────────────────────────
+// Back-office : les quiz et les tests de niveau (faits de QCM déjà saisis)
+// ─────────────────────────────────────────────
+/** Un quiz = une série courte de QCM ; un test de niveau = le test de positionnement du début (niveau par matière). */
+export type TypeQuiz = 'quiz' | 'test_niveau';
+export const LIBELLE_TYPE_QUIZ: Record<TypeQuiz, string> = { quiz: 'Quiz', test_niveau: 'Test de niveau' };
+export const TYPES_QUIZ = Object.keys(LIBELLE_TYPE_QUIZ) as TypeQuiz[];
+
+/** Règles de mise en ligne (vérifiées par l'API, affichées par le back-office) */
+export const MIN_QUESTIONS: Record<TypeQuiz, number> = { quiz: 5, test_niveau: 10 };
+export const MAX_QUESTIONS = 100;
+
+/** Un niveau d'un test : atteint à partir de « min » % de bonnes réponses dans une matière */
+export interface NiveauTest {
+  nom: string;
+  min: number;
+}
+/** Les niveaux proposés à la création d'un test de niveau */
+export const NIVEAUX_PAR_DEFAUT: NiveauTest[] = [
+  { nom: 'À renforcer', min: 0 },
+  { nom: 'Moyen', min: 50 },
+  { nom: 'Bon', min: 75 },
+];
+
+/** Une ligne de la liste des quiz (GET /admin/quiz?type=quiz) */
+export interface QuizResume {
+  id: number;
+  type: TypeQuiz;
+  titre: string;
+  concours_id: number | null;
+  concours: string | null;   // vide = pour tous les concours
+  matiere_id: number | null;
+  matiere: string | null;    // vide = plusieurs matières
+  statut: StatutContenu;
+  gratuit: boolean;
+  duree_minutes: number | null;
+  questions: number;         // nombre de QCM dans le quiz
+  questions_en_ligne: number; // dont en ligne (il faut qu'elles le soient toutes pour publier le quiz)
+  modifie_le: string;
+}
+
+/** Un QCM tel qu'il apparaît dans un quiz */
+export interface QuestionDuQuiz {
+  id: number;
+  matiere_id: number;
+  matiere: string;
+  theme: string | null;
+  extrait: string;
+  difficulte: number;
+  statut: StatutContenu;
+}
+
+/** GET /admin/quiz/:id */
+export interface QuizAdmin extends SuiviContenu {
+  id: number;
+  type: TypeQuiz;
+  titre: string;
+  description: string | null;
+  concours_id: number | null;
+  matiere_id: number | null;
+  duree_minutes: number | null;
+  points_bonne: number;
+  points_faute: number;
+  melanger: boolean;
+  niveaux: NiveauTest[];
+  gratuit: boolean;
+  questions: QuestionDuQuiz[];
+  /** Les matières des épreuves écrites du concours choisi : la répartition conseillée d'un test de niveau */
+  matieres_concours: { id: number; nom: string }[];
+}
+
+/** POST /admin/quiz/:id/tirage : ajouter au hasard des QCM d'une ou plusieurs matières */
+export interface DemandeTirage {
+  repartition: { matiere_id: number; nombre: number; theme_id?: number | null }[];
+  difficulte?: number | null;        // seulement ce niveau
+  seulement_en_ligne?: boolean;      // seulement des QCM déjà en ligne
+}
+export interface ResultatTirage {
+  ajoutees: number;
+  manques: { matiere: string; demandees: number; trouvees: number }[]; // pas assez de QCM disponibles
+}

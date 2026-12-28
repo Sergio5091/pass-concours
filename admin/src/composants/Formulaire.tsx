@@ -13,7 +13,7 @@ export interface Choix {
 export interface ChampForm {
   nom: string;
   libelle: string;
-  type: 'texte' | 'long' | 'entier' | 'nombre' | 'date' | 'url' | 'bool' | 'choix' | 'multi' | 'reponses' | 'grille';
+  type: 'texte' | 'long' | 'entier' | 'nombre' | 'date' | 'url' | 'bool' | 'choix' | 'multi' | 'reponses' | 'grille' | 'niveaux';
   choix?: Choix[];
   /** Pour « choix » : les choix dépendent d'un autre champ (ex. les thèmes de la matière choisie) */
   choixSelon?: { champ: string; choix: Record<string, Choix[]> };
@@ -26,7 +26,8 @@ export interface ChampForm {
 type Donnees = Record<string, unknown>;
 interface LigneReponse { id?: number; texte: string; correcte: boolean }
 interface LigneCritere { critere: string; points: string }
-type Etat = string | boolean | string[] | LigneReponse[] | LigneCritere[];
+interface LigneNiveau { nom: string; min: string }
+type Etat = string | boolean | string[] | LigneReponse[] | LigneCritere[] | LigneNiveau[];
 const NB_REPONSES = 4; // un QCM a 3 ou 4 réponses : la 4e ligne peut rester vide
 
 // Ce que l'API renvoie → ce que les champs affichent
@@ -39,6 +40,7 @@ function versEtat(c: ChampForm, v: unknown): Etat {
     return r;
   }
   if (c.type === 'grille') return ((v as { critere: string; points: number }[] | null) ?? []).map((g) => ({ critere: g.critere, points: String(g.points) }));
+  if (c.type === 'niveaux') return ((v as { nom: string; min: number }[] | null) ?? []).map((n) => ({ nom: n.nom, min: String(n.min) }));
   return v === null || v === undefined ? '' : String(v);
 }
 // Ce que les champs affichent → ce qu'on envoie à l'API (« vide » devient null)
@@ -46,6 +48,7 @@ function versEnvoi(c: ChampForm, e: Etat): unknown {
   if (c.type === 'multi') return (e as string[]).map(Number);
   if (c.type === 'reponses') return (e as LigneReponse[]).filter((r) => r.texte.trim() !== '');
   if (c.type === 'grille') return (e as LigneCritere[]).filter((g) => g.critere.trim() !== '' || g.points.trim() !== '');
+  if (c.type === 'niveaux') return (e as LigneNiveau[]).filter((n) => n.nom.trim() !== '' || n.min.trim() !== '').map((n) => ({ nom: n.nom, min: n.min.trim() === '' ? n.min : Number(n.min) }));
   if (typeof e === 'boolean') return e;
   return (e as string).trim() === '' ? null : e;
 }
@@ -153,7 +156,7 @@ export function Formulaire({
 function Saisie({ id, champ: c, choix, valeur, onChange }: {
   id: string; champ: ChampForm; choix: Choix[]; valeur: Etat; onChange: (v: Etat) => void;
 }) {
-  const classe = `champ ${c.large || ['long', 'multi', 'reponses', 'grille'].includes(c.type) ? 'large' : ''}`;
+  const classe = `champ ${c.large || ['long', 'multi', 'reponses', 'grille', 'niveaux'].includes(c.type) ? 'large' : ''}`;
   const libelle = <>{c.libelle}{c.requis && <span className="requis" aria-hidden="true"> *</span>}</>;
   const aide = c.aide && <small className="muet">{c.aide}</small>;
 
@@ -206,6 +209,26 @@ function Saisie({ id, champ: c, choix, valeur, onChange }: {
         <div className="actions">
           <button type="button" className="bouton secondaire petit" onClick={() => onChange([...lignes, { critere: '', points: '' }])}>+ Ajouter un critère</button>
           <span className={total === 20 ? 'succes' : 'muet'}>Total : {Math.round(total * 100) / 100} / 20 points</span>
+        </div>
+      </fieldset>
+    );
+  }
+  if (c.type === 'niveaux') {
+    const lignes = valeur as LigneNiveau[];
+    const changerLigne = (i: number, l: Partial<LigneNiveau>) => onChange(lignes.map((n, j) => (j === i ? { ...n, ...l } : n)));
+    return (
+      <fieldset className={`${classe} multi grille`}>
+        <legend>{libelle}</legend>
+        {aide}
+        {lignes.map((n, i) => (
+          <div key={i} className="critere">
+            <input aria-label={`Nom du niveau ${i + 1}`} placeholder="Nom (ex. Moyen)" value={n.nom} onChange={(e) => changerLigne(i, { nom: e.target.value })} />
+            <input aria-label={`Seuil du niveau ${i + 1} en %`} placeholder="à partir de … %" inputMode="numeric" value={n.min} onChange={(e) => changerLigne(i, { min: e.target.value })} />
+            <button type="button" className="bouton secondaire petit" onClick={() => onChange(lignes.filter((_, j) => j !== i))}>Enlever</button>
+          </div>
+        ))}
+        <div className="actions">
+          <button type="button" className="bouton secondaire petit" disabled={lignes.length >= 5} onClick={() => onChange([...lignes, { nom: '', min: '' }])}>+ Ajouter un niveau</button>
         </div>
       </fieldset>
     );

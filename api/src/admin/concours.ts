@@ -232,6 +232,10 @@ adminConcours.delete('/concours/:id', exigerRole('admin'), async (req, res) => {
     if (Number(rows[0].n) > 0) {
       throw new ErreurSaisie('Des candidats suivent ce concours ou ont un pass : dépublie-le au lieu de le supprimer');
     }
+    const { rows: quiz } = await db.query('SELECT titre FROM quiz WHERE concours_id = $1 ORDER BY titre', [id]);
+    if (quiz.length) {
+      throw new ErreurSaisie(`Ce concours a un test de niveau ou un quiz (${quiz.map((q) => q.titre).join(', ')}) : supprime-le ou rattache-le à un autre concours d'abord`);
+    }
     await db.query('DELETE FROM concours WHERE id = $1', [id]);
   });
   res.status(204).end();

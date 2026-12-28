@@ -6,9 +6,10 @@ import { PageCommuniques } from './pages/Communiques';
 import { PageConcours } from './pages/Concours';
 import { PageQcmExercices, PageSujets } from './pages/Contenu';
 import { PageMatieres } from './pages/Matieres';
+import { PageQuiz } from './pages/Quiz';
 import { connexion, deconnexion, estConnecte, moi, surDeconnexion } from './api';
 
-const MENU = ['Tableau de bord', 'Concours', 'Communiqués', 'Matières', 'Questions (QCM)', 'Sujets de rédaction', 'Signalements', 'Paiements', 'Codes promo'];
+const MENU = ['Tableau de bord', 'Concours', 'Communiqués', 'Matières', 'Questions (QCM)', 'Quiz et tests de niveau', 'Sujets de rédaction', 'Signalements', 'Paiements', 'Codes promo'];
 
 // Sans session valide, on montre l'écran de connexion ; sinon le back-office.
 export default function App() {
@@ -90,6 +91,7 @@ function BackOffice({ admin, onDeconnecte }: { admin: Admin; onDeconnecte: () =>
           : page === 'Communiqués' ? <PageCommuniques concoursInitial={concoursCommuniques} />
           : page === 'Matières' ? <PageMatieres admin={admin} />
           : page === 'Questions (QCM)' ? <PageQcmExercices />
+          : page === 'Quiz et tests de niveau' ? <PageQuiz />
           : page === 'Sujets de rédaction' ? <PageSujets />
           : <><h1>{page}</h1><p className="muet">Page à construire (voir la maquette dans le fichier des maquettes).</p></>}
       </main>

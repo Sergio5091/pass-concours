@@ -10,6 +10,7 @@ import {
 import {
   changerStatut, creer, ficheContenu, importer, listeContenu, matieresDetail, modifier, supprimer, type CheminContenu,
 } from '../api';
+import { ACTIONS } from '../statuts';
 import { Formulaire, type ChampForm, type Choix } from '../composants/Formulaire';
 
 const momentFr = (d: string) => new Date(d).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
@@ -83,13 +84,6 @@ const SUJETS: Genre = {
   ],
 };
 
-// Les boutons d'état proposés selon l'état actuel
-const ACTIONS: Record<StatutContenu, { vers: StatutContenu; libelle: string; principal?: boolean }[]> = {
-  brouillon: [{ vers: 'a_relire', libelle: 'Envoyer en relecture', principal: true }],
-  a_relire: [{ vers: 'publiee', libelle: 'Relu : mettre en ligne', principal: true }, { vers: 'brouillon', libelle: 'Remettre en brouillon' }],
-  publiee: [{ vers: 'retiree', libelle: 'Retirer' }],
-  retiree: [{ vers: 'publiee', libelle: 'Remettre en ligne' }, { vers: 'brouillon', libelle: 'Remettre en brouillon' }],
-};
 const CLASSE_STATUT: Record<StatutContenu, string> = { brouillon: '', a_relire: 'a_venir', publiee: 'oui', retiree: '' };
 const FILTRES: FiltreContenu[] = ['toutes', 'brouillon', 'a_relire', 'publiee', 'retiree', 'signalees'];
 const LIBELLE_FILTRE: Record<FiltreContenu, string> = { toutes: 'Tous', signalees: 'Signalés', ...LIBELLE_STATUT_CONTENU };

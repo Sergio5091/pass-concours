@@ -68,10 +68,11 @@ adminMatieres.delete('/matieres/:id', exigerRole('admin'), async (req, res) => {
               (SELECT count(*) FROM questions WHERE matiere_id = $1)::int AS qcm,
               (SELECT count(*) FROM exercices WHERE matiere_id = $1)::int AS exercices,
               (SELECT count(*) FROM sujets_redaction WHERE matiere_id = $1)::int AS sujets,
-              (SELECT count(*) FROM epreuve_matieres WHERE matiere_id = $1)::int AS epreuves`, [id]);
+              (SELECT count(*) FROM epreuve_matieres WHERE matiere_id = $1)::int AS epreuves,
+              (SELECT count(*) FROM quiz WHERE matiere_id = $1)::int AS quiz`, [id]);
     const n = rows[0];
     if (!n.existe) throw new Introuvable();
-    const usages = [[n.qcm, 'QCM'], [n.exercices, 'exercice(s)'], [n.sujets, 'sujet(s)'], [n.epreuves, 'épreuve(s)']]
+    const usages = [[n.qcm, 'QCM'], [n.exercices, 'exercice(s)'], [n.sujets, 'sujet(s)'], [n.epreuves, 'épreuve(s)'], [n.quiz, 'quiz']]
       .filter(([k]) => k > 0).map(([k, mot]) => `${k} ${mot}`);
     if (usages.length) throw new ErreurSaisie(`Matière encore utilisée : ${usages.join(', ')}`);
     await db.query('DELETE FROM matieres WHERE id = $1', [id]); // ses thèmes partent avec elle

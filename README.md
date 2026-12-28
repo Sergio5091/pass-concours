@@ -42,8 +42,9 @@ git init && git add . && git commit -m "Départ du projet Pass Concours"
 2. Copie `api/.env.example` en `api/.env` et remplace `MOT_DE_PASSE` par le tien.
 3. Crée les tables puis ajoute les 8 concours du Bénin :
    ```bash
-   npm run db:init     # → « Base créée : 30 tables »
+   npm run db:init     # → « Base créée : 32 tables »
    npm run seed        # → une ligne ✔ par concours
+   npm run seed:contenu  # → matières, thèmes, 122 QCM, 14 quiz et 6 tests de niveau, tous « à relire »
    npm run verifier    # affiche le parcours d'un candidat Douanes, pour contrôler
    ```
    ⚠️ `db:init` efface tout. À n'utiliser qu'au départ, jamais sur la vraie base en ligne.
@@ -90,6 +91,11 @@ Routes déjà prêtes :
 | `POST /admin/questions/:id/statut` | changer l'état : `brouillon`, `a_relire`, `publiee`, `retiree` |
 | `POST /admin/questions/import` | importer un fichier CSV (`{ csv, essai }`) |
 | mêmes routes sous `/admin/exercices` et `/admin/sujets` | exercices (avec import) et sujets de rédaction (sans import) |
+| `GET /admin/quiz?type=quiz` (ou `test_niveau`) · `POST /admin/quiz` | les quiz (ou les tests de niveau) · en créer un, en brouillon |
+| `GET` · `PATCH` · `DELETE /admin/quiz/:id` | la fiche (questions, matières du concours) · modifier · supprimer (refusé s'il est en ligne) |
+| `PUT /admin/quiz/:id/questions` | remplacer la liste des questions, dans l'ordre (`{ question_ids }`) |
+| `POST /admin/quiz/:id/tirage` | ajouter des QCM au hasard (`{ repartition: [{ matiere_id, nombre }], difficulte?, seulement_en_ligne? }`) |
+| `POST /admin/quiz/:id/statut` | même circuit que les QCM |
 
 Ce que le back-office envoie est vérifié par `api/src/admin/saisie.ts` : chaque table y décrit ses champs une fois
 (`api/src/admin/concours.ts`, `api/src/admin/communiques.ts`, `api/src/admin/matieres.ts`, `api/src/admin/contenu.ts`). Un champ inconnu ou mal rempli est refusé avec un message clair.
@@ -114,6 +120,40 @@ sont créés. 500 lignes et 2 Mo au plus par fichier.
 |---|---|
 | QCM | `matiere`, `theme`, `question`, `reponse_1` … `reponse_4` (la 4ᵉ peut rester vide), `bonne_reponse` (1–4 ou A–D), `explication`, `source`, `difficulte` (1–3 ou facile / moyen / difficile), `gratuite` (oui / non) |
 | Exercices | `matiere`, `theme`, `enonce`, `correction`, `resultat`, `source`, `difficulte`, `gratuit` |
+
+### Les quiz et les tests de niveau
+
+Page « Quiz et tests de niveau » du back-office. Les deux sont faits de QCM déjà saisis dans « Questions (QCM) » :
+une question sert dans plusieurs quiz, et une correction se voit partout.
+
+- **Quiz** : une série courte pour s'entraîner, d'une matière ou de plusieurs, avec ou sans chronomètre.
+  On peut retirer des points par mauvaise réponse (ex. −0,25) ; « Passer » ne coûte rien.
+- **Test de niveau** : le test que le candidat passe au début (souvent 20 questions sur les matières de son concours).
+  L'application lui donne un niveau par matière selon le % de bonnes réponses : par défaut « À renforcer » (0 %),
+  « Moyen » (50 %), « Bon » (75 %), à régler pour chaque test. Un test par concours au plus, et un test **général**
+  (sans concours) pour les concours qui n'ont pas le leur. Le bouton « Répartir 20 questions selon le concours »
+  prend les matières des épreuves écrites du concours.
+- Les questions s'ajoutent **au hasard** (une matière et un nombre, un niveau si besoin) ou **à la main** (recherche),
+  et se rangent avec ↑ ↓.
+- Pour être **en ligne** : passer par « À relire », avoir au moins 5 questions (10 pour un test de niveau), et que
+  toutes ses questions soient elles-mêmes en ligne. Une question utilisée dans un quiz ne se supprime pas.
+- Un concours qui a un test de niveau ou un quiz ne se supprime pas. `npm run seed` les garde : ils restent liés au
+  concours réécrit.
+
+**Le contenu de départ** (`npm run seed:contenu`, fichiers dans `api/db/contenu/`) : 122 QCM écrits pour Pass Concours
+(aucun n'est copié d'une autre application ni d'un livre d'annales), avec une explication pour chacun, dans 10 matières
+(culture générale, français, mathématiques, tests psychotechniques, comptabilité, anglais, droit constitutionnel et
+administratif, droit pénal général, procédure pénale, procédure civile), 14 quiz et 6 tests de niveau (général, Douanes,
+Police républicaine, Justice, Forces armées rang et officiers). Tout arrive **à relire** : rien n'est en ligne tant
+que l'équipe ne l'a pas relu. On peut relancer la commande sans risque : ce qui existe déjà est gardé tel quel.
+
+### Les tests automatiques
+
+Ils effacent et remplissent une base à part, dont le nom doit contenir « test » :
+```bash
+psql -U postgres -c "CREATE DATABASE passconcours_test"
+TEST_DATABASE_URL="postgresql://postgres:MOT_DE_PASSE@localhost:5432/passconcours_test" npm test -w api
+```
 
 ## Étape 4 — Lancer le back-office
 

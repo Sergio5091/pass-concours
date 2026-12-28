@@ -117,6 +117,10 @@ sont créés. 500 lignes et 2 Mo au plus par fichier.
 
 ## Étape 4 — Lancer le back-office
 
+> **Raccourci Windows :** double-clique sur `lancer-admin.bat` à la racine du projet. Il démarre PostgreSQL
+> (s'il est installé dans `%USERPROFILE%\pgsql`), ouvre une fenêtre pour l'API et une pour l'admin, puis le
+> navigateur sur http://localhost:5173. Pour tout arrêter, ferme les deux fenêtres.
+
 1. Crée ton compte (une seule fois). Le mot de passe est demandé au clavier et ne s'affiche pas :
    ```bash
    npm run admin:creer -- ton@email.com "Ton nom" admin

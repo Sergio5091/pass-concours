@@ -117,9 +117,9 @@ sont créés. 500 lignes et 2 Mo au plus par fichier.
 
 ## Étape 4 — Lancer le back-office
 
-> **Raccourci Windows :** double-clique sur `lancer-admin.bat` à la racine du projet. Il démarre PostgreSQL
-> (s'il est installé dans `%USERPROFILE%\pgsql`), ouvre une fenêtre pour l'API et une pour l'admin, puis le
-> navigateur sur http://localhost:5173. Pour tout arrêter, ferme les deux fenêtres.
+> **Raccourci :** dans un terminal Git Bash, à la racine du projet, lance `./lancer-admin.sh`. Il démarre PostgreSQL
+> (s'il est installé dans `%USERPROFILE%\pgsql`), puis l'API et l'admin dans ce même terminal (lignes `[api]` et
+> `[admin]`), et ouvre http://localhost:5173. **Ctrl+C** arrête l'API et l'admin.
 
 1. Crée ton compte (une seule fois). Le mot de passe est demandé au clavier et ne s'affiche pas :
    ```bash

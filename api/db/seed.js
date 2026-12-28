@@ -1,7 +1,7 @@
 // Enregistre tous les concours décrits dans db/seeds/ (un fichier par concours).
 // Lancer avec : npm run seed              → tous les concours
 //               npm run seed -- bj-police → seulement les fichiers dont le nom contient « bj-police »
-// On peut le relancer sans risque : chaque concours est effacé puis réécrit.
+// On peut le relancer sans risque : chaque concours est effacé puis réécrit (ses quiz et tests de niveau restent, rattachés au concours réécrit).
 const fs = require('fs');
 const path = require('path');
 const pool = require('./index');
@@ -17,7 +17,9 @@ async function main() {
     const db = await pool.connect();
     try {
       await db.query('BEGIN'); // tout ou rien pour chaque concours
-      const resume = await require(path.join(dossier, fichier))(outils(db));
+      const o = outils(db);
+      const resume = await require(path.join(dossier, fichier))(o);
+      await o.relier(); // les quiz et tests de niveau du concours suivent le concours réécrit
       await db.query('COMMIT');
       console.log(`✔ ${resume}`);
     } catch (e) {

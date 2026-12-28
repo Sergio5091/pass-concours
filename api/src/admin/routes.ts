@@ -8,6 +8,7 @@ import { adminCommuniques } from './communiques';
 import { adminConcours } from './concours';
 import { adminContenu } from './contenu';
 import { adminMatieres } from './matieres';
+import { adminQuiz } from './quiz';
 import { ErreurSaisie, Introuvable } from './saisie';
 import {
   DUREE_SESSION, hacherJeton, hachageFactice, noterEchec, nouveauJeton, oublierEchecs, tropDEssais, verifierMotDePasse,
@@ -92,11 +93,12 @@ admin.delete('/sessions/:id', async (req, res) => {
   res.status(204).end();
 });
 
-// ───────── Saisie des concours (B1), des communiqués (B2) et du contenu (B3 : matières, QCM, exercices, sujets) ─────────
+// ───────── Saisie des concours (B1), des communiqués (B2) et du contenu (B3 : matières, QCM, exercices, sujets, quiz, tests de niveau) ─────────
 admin.use(adminConcours);
 admin.use(adminCommuniques);
 admin.use(adminMatieres);
 admin.use(adminContenu);
+admin.use(adminQuiz); // quiz et tests de niveau, faits de QCM
 
 // ───────── Erreurs : un message clair pour le back-office au lieu de « Erreur du serveur » ─────────
 admin.use((err: unknown, req: Request, res: Response, next: NextFunction) => {

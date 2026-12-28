@@ -156,3 +156,9 @@ td.nombre { white-space: nowrap; }
 label.fichier { position: relative; display: inline-flex; flex-direction: row; color: var(--encre); font-weight: 600; font-size: 13px; }
 label.fichier input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .erreurs-import { margin: 6px 0 0; padding-left: 18px; color: var(--encre); max-height: 260px; overflow-y: auto; }
+
+/* Quiz et tests de niveau */
+.visuellement-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+td.actions { display: flex; gap: 4px; flex-wrap: nowrap; }
+.bloc.ajout .filtres { margin: 8px 0; }
+.bloc.ajout .critere select { min-height: 34px; }

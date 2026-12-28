@@ -1,7 +1,7 @@
 // Petites fonctions pour appeler l'API depuis le back-office
 import type {
-  Admin, CommuniqueAdmin, ConcoursAdminDetail, ConcoursAdminResume, FiltreContenu, ListeContenu, Matiere, MatiereAdmin,
-  ReponseAlerte, ReponseConnexion, ResultatImport, StatutContenu,
+  Admin, CommuniqueAdmin, ConcoursAdminDetail, ConcoursAdminResume, DemandeTirage, FiltreContenu, ListeContenu, Matiere, MatiereAdmin,
+  QuizAdmin, QuizResume, ReponseAlerte, ReponseConnexion, ResultatImport, ResultatTirage, StatutContenu, TypeQuiz,
 } from '@pass-concours/shared';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
@@ -86,3 +86,13 @@ export const changerStatut = (chemin: CheminContenu, id: number, statut: StatutC
 /** essai = true : vérifie seulement ; false : importe tout (s'il n'y a aucune erreur) */
 export const importer = (chemin: CheminContenu, csv: string, essai: boolean) =>
   envoyer<ResultatImport>('POST', `/admin/${chemin}/import`, { csv, essai });
+
+// ── Quiz et tests de niveau (faits de QCM déjà saisis) ──
+export const listeQuiz = (type: TypeQuiz) => appeler<QuizResume[]>(`/admin/quiz?type=${type}`);
+export const ficheQuiz = (id: number) => appeler<QuizAdmin>(`/admin/quiz/${id}`);
+export const changerStatutQuiz = (id: number, statut: StatutContenu) => envoyer<null>('POST', `/admin/quiz/${id}/statut`, { statut });
+/** Remplace la liste des questions du quiz, dans cet ordre */
+export const ecrireQuestionsQuiz = (id: number, questionIds: number[]) =>
+  envoyer<null>('PUT', `/admin/quiz/${id}/questions`, { question_ids: questionIds });
+/** Ajoute à la fin des QCM tirés au hasard */
+export const tirerQuestions = (id: number, demande: DemandeTirage) => envoyer<ResultatTirage>('POST', `/admin/quiz/${id}/tirage`, demande);

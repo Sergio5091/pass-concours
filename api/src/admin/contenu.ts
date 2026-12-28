@@ -142,9 +142,12 @@ const GENRES: Genre[] = [
     utilise: async (db, id) => {
       const { rows } = await db.query(
         `SELECT (SELECT count(*) FROM tentatives WHERE question_id = $1)::int AS reponses,
-                (SELECT count(*) FROM concours_blanc_questions WHERE question_id = $1)::int AS blancs`, [id]);
+                (SELECT count(*) FROM concours_blanc_questions WHERE question_id = $1)::int AS blancs,
+                (SELECT string_agg(q.titre, ', ' ORDER BY q.titre) FROM quiz_questions qq JOIN quiz q ON q.id = qq.quiz_id
+                  WHERE qq.question_id = $1) AS quiz`, [id]);
       if (rows[0].reponses) return `des candidats y ont déjà répondu (${rows[0].reponses} fois) : retire-la plutôt`;
       if (rows[0].blancs) return 'elle sert dans une épreuve blanche : retire-la plutôt';
+      if (rows[0].quiz) return `elle sert dans un quiz ou un test de niveau (${rows[0].quiz}) : enlève-la du quiz d'abord`;
       return null;
     },
     detail: async (db, id) => {

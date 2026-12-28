@@ -1,64 +1,23 @@
 // Tests des quiz et des tests de niveau (back-office), sur une base de test effacée puis remplie à chaque lancement.
 // Lancer avec : TEST_DATABASE_URL="postgresql://postgres:MOT_DE_PASSE@localhost:5432/passconcours_test" npm test -w api
-// ⚠️ La base de test est entièrement effacée : jamais la vraie base. Le nom de la base doit contenir « test ».
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import type { AddressInfo } from 'node:net';
-import type { Server } from 'node:http';
+import { DB, arreter, compte, lancer, pool, preparer, un } from './aide';
 
-const URL_TEST = process.env.TEST_DATABASE_URL ?? '';
-if (!/\/[^/]*test[^/]*$/.test(URL_TEST)) {
-  throw new Error('Donne TEST_DATABASE_URL, une base dont le nom contient « test » (elle sera effacée)');
-}
-process.env.DATABASE_URL = URL_TEST;
-
-const DB = path.join(__dirname, '..', 'db');
-let serveur: Server;
-let adresse = '';
-let jeton = '';
-let pool: import('pg').Pool;
-
-async function api(methode: string, chemin: string, corps?: unknown) {
-  const r = await fetch(adresse + chemin, {
-    method: methode,
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jeton}` },
-    body: corps === undefined ? undefined : JSON.stringify(corps),
-  });
-  const texte = await r.text();
-  return { statut: r.status, corps: texte ? JSON.parse(texte) : null };
-}
-const un = async (sql: string, params: unknown[] = []) => (await pool.query(sql, params)).rows[0];
-
+let api: Awaited<ReturnType<typeof compte>>;
 before(async () => {
-  // base neuve : schéma, migrations, les 8 concours et le contenu de départ
-  const env = { ...process.env, DATABASE_URL: URL_TEST };
-  execFileSync('node', [path.join(DB, 'init.js')], { env, stdio: 'pipe' });
-  execFileSync('node', [path.join(DB, 'seed.js')], { env, stdio: 'pipe' });
-  execFileSync('node', [path.join(DB, 'contenu-depart.js')], { env, stdio: 'pipe' });
-
-  ({ pool } = await import('../src/db'));
-  const { hacherJeton, nouveauJeton } = await import('../src/admin/securite');
-  const { app } = await import('../src/app');
-  const { id } = await un(`INSERT INTO admins (email, nom, mot_de_passe, role) VALUES ('test@exemple.bj', 'Testeur', 'x', 'admin') RETURNING id`);
-  jeton = nouveauJeton();
-  await pool.query(`INSERT INTO sessions (admin_id, jeton_hash, expire_le) VALUES ($1, $2, now() + interval '1 day')`, [id, hacherJeton(jeton)]);
-  serveur = app.listen(0);
-  adresse = `http://127.0.0.1:${(serveur.address() as AddressInfo).port}`;
+  await preparer();
+  api = await compte('test@exemple.bj', 'Testeur', 'admin');
 });
-
-after(async () => {
-  serveur?.close();
-  await pool?.end();
-});
+after(arreter);
 
 // ─────────────────────────────────────────────
 test('le contenu de départ est là, à relire, et le relancer ne double rien', async () => {
   const qcm = await un(`SELECT count(*)::int AS n, (count(*) FILTER (WHERE statut = 'a_relire'))::int AS a_relire FROM questions`);
-  assert.equal(qcm.n, 122);
-  assert.equal(qcm.a_relire, 122);
+  assert.equal(qcm.n, 142);
+  assert.equal(qcm.a_relire, 142);
   // chaque QCM a 3 ou 4 réponses et une seule bonne
   const mauvais = await un(`SELECT count(*)::int AS n FROM (
       SELECT q.id FROM questions q JOIN reponses r ON r.question_id = q.id
@@ -68,15 +27,15 @@ test('le contenu de départ est là, à relire, et le relancer ne double rien', 
   const positions = await un(`SELECT count(DISTINCT ordre)::int AS n FROM reponses WHERE correcte`);
   assert.ok(positions.n >= 3);
 
-  execFileSync('node', [path.join(DB, 'contenu-depart.js')], { env: { ...process.env, DATABASE_URL: URL_TEST }, stdio: 'pipe' });
-  assert.equal((await un('SELECT count(*)::int AS n FROM questions')).n, 122);
-  assert.equal((await un('SELECT count(*)::int AS n FROM quiz')).n, 20);
+  lancer('contenu-depart.js');
+  assert.equal((await un('SELECT count(*)::int AS n FROM questions')).n, 142);
+  assert.equal((await un('SELECT count(*)::int AS n FROM quiz')).n, 23);
 });
 
-test('la liste des tests de niveau : 6 tests de 20 questions', async () => {
+test('la liste des tests de niveau : 7 tests de 20 questions', async () => {
   const r = await api('GET', '/admin/quiz?type=test_niveau');
   assert.equal(r.statut, 200);
-  assert.equal(r.corps.length, 6);
+  assert.equal(r.corps.length, 7);
   for (const t of r.corps) {
     assert.equal(t.questions, 20);
     assert.equal(t.questions_en_ligne, 0);
@@ -106,8 +65,8 @@ test('un seul test de niveau par concours, et un seul test général', async () 
   assert.equal(r.statut, 400);
   assert.match(r.corps.erreur, /test de niveau général/);
   // un concours sans test : accepté, avec les niveaux par défaut
-  const forets = await un(`SELECT id FROM concours WHERE organisme = 'Direction générale des Eaux, Forêts et Chasse'`);
-  r = await api('POST', '/admin/quiz', { type: 'test_niveau', titre: 'Test de niveau : Eaux et Forêts', concours_id: forets.id });
+  const ecoles = await un(`SELECT id FROM concours WHERE organisme LIKE 'Ministère de l%Enseignement supérieur%'`);
+  r = await api('POST', '/admin/quiz', { type: 'test_niveau', titre: 'Test de niveau : écoles des universités', concours_id: ecoles.id });
   assert.equal(r.statut, 201);
   const t = await api('GET', `/admin/quiz/${r.corps.id}`);
   assert.equal(t.corps.niveaux.length, 3);
@@ -230,7 +189,7 @@ test('un concours qui a un test de niveau ne se supprime pas', async () => {
 
 test('relancer npm run seed garde les tests de niveau, rattachés au concours réécrit', async () => {
   const avant = await un(`SELECT concours_id FROM quiz WHERE titre = 'Test de niveau : Douanes'`);
-  execFileSync('node', [path.join(DB, 'seed.js'), 'bj-douanes'], { env: { ...process.env, DATABASE_URL: URL_TEST }, stdio: 'pipe' });
+  lancer('seed.js', 'bj-douanes');
   const apres = await un(`SELECT q.concours_id, c.organisme FROM quiz q JOIN concours c ON c.id = q.concours_id WHERE q.titre = 'Test de niveau : Douanes'`);
   assert.ok(apres, 'le test est toujours là');
   assert.notEqual(apres.concours_id, avant.concours_id);

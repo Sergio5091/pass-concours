@@ -93,10 +93,13 @@ export function BadgeStatut({ statut }: { statut: StatutContenu }) {
 }
 
 // ─────────────────────────────────────────────
-export const PageQcmExercices = () => <PageContenu titre="QCM et exercices" genres={[QCM, EXERCICES]} />;
+/** ouvrir : une question à ouvrir tout de suite (ex. depuis la page Signalements) */
+export const PageQcmExercices = ({ ouvrir }: { ouvrir?: number | null }) => (
+  <PageContenu titre="QCM et exercices" genres={[QCM, EXERCICES]} ouvrir={ouvrir} />
+);
 export const PageSujets = () => <PageContenu titre="Sujets de rédaction" genres={[SUJETS]} />;
 
-function PageContenu({ titre, genres }: { titre: string; genres: Genre[] }) {
+function PageContenu({ titre, genres, ouvrir }: { titre: string; genres: Genre[]; ouvrir?: number | null }) {
   const [genre, setGenre] = useState(genres[0]);
   const [matieres, setMatieres] = useState<MatiereAdmin[]>([]);
   const [filtre, setFiltre] = useState<FiltreContenu>('toutes');
@@ -106,7 +109,8 @@ function PageContenu({ titre, genres }: { titre: string; genres: Genre[] }) {
   const [liste, setListe] = useState<ListeContenu | null>(null);
   const [erreur, setErreur] = useState('');
   // à droite : un contenu ouvert, un nouveau, l'import, ou rien
-  const [panneau, setPanneau] = useState<{ quoi: 'ouvert'; id: number } | { quoi: 'nouveau' | 'import' } | null>(null);
+  const [panneau, setPanneau] = useState<{ quoi: 'ouvert'; id: number } | { quoi: 'nouveau' | 'import' } | null>(
+    ouvrir ? { quoi: 'ouvert', id: ouvrir } : null);
 
   useEffect(() => { matieresDetail().then(setMatieres).catch((e) => setErreur(e.message)); }, []);
   const recharger = useCallback(

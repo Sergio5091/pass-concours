@@ -1,6 +1,7 @@
 // Onglet « Concours » : la liste des concours publiés du Bénin, avec la recherche et les filtres.
 import { useState } from 'react';
 import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import type { ConcoursResume, StatutConcours } from '@pass-concours/shared';
 import { useApi } from '../../api';
 import { dansFiltre, FILTRES, type Filtre } from '../../categories';
@@ -8,7 +9,7 @@ import { Chargement, Erreur, Page } from '../../composants/Base';
 import { dateFr, pluriel, sansAccents } from '../../format';
 import { C, P } from '../../theme';
 
-// Dans la liste, le candidat veut surtout savoir s'il peut s'inscrire.
+// Dans la liste, le candidat veut surtout savoir s'il peut s'inscrire ; la fiche donne le statut précis.
 const ETAT: Record<StatutConcours, string> = {
   inscriptions_ouvertes: 'Ouvert', a_venir: 'Annoncé', en_cours: 'En veille', termine: 'En veille',
 };
@@ -80,10 +81,15 @@ export default function ListeConcours() {
 }
 
 function Carte({ c }: { c: ConcoursResume }) {
+  const router = useRouter();
   const { titre, detail } = lignes(c);
   const ouvert = c.statut === 'inscriptions_ouvertes';
   return (
-    <View style={s.carte}>
+    <Pressable
+      style={({ pressed }) => [s.carte, pressed && s.appuye]}
+      accessibilityRole="link"
+      onPress={() => router.push({ pathname: '/concours/[id]', params: { id: c.id } })}
+    >
       <View style={s.textes}>
         <Text style={s.nom}>{titre}</Text>
         <Text style={s.detail}>{detail}</Text>
@@ -92,7 +98,7 @@ function Carte({ c }: { c: ConcoursResume }) {
       <View style={[s.etat, ouvert && s.etatOuvert]}>
         <Text style={[s.etatTexte, ouvert && s.etatTexteOuvert]}>{ETAT[c.statut]}</Text>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -109,6 +115,7 @@ const s = StyleSheet.create({
   filtreTexteActif: { color: C.blanc },
   avis: { fontSize: 14, lineHeight: 20, fontFamily: P.normal, color: C.encre, backgroundColor: C.ambreClair, borderWidth: 1, borderColor: C.ambre, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, overflow: 'hidden' },
   carte: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.blanc, borderWidth: 1, borderColor: C.bord, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10 },
+  appuye: { backgroundColor: C.vertClair },
   textes: { flex: 1, gap: 2 },
   nom: { fontSize: 15, lineHeight: 21, fontFamily: P.demi, color: C.encre },
   detail: { fontSize: 13, lineHeight: 18, fontFamily: P.normal, color: C.muet },

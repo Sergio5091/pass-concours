@@ -1,5 +1,5 @@
 // La racine : charge les polices, puis affiche la navigation.
-// Les 5 onglets sont dans (onglets)/ ; un écran ouvert par-dessus se met à côté.
+// Les 5 onglets sont dans (onglets)/ ; un écran ouvert par-dessus (la fiche d'un concours) est à côté.
 import { useEffect } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -13,7 +13,7 @@ import { C, P } from '../theme';
 
 SplashScreen.preventAutoHideAsync();
 
-// Un écran ouvert par un lien direct garde les onglets en dessous : « retour » y ramène.
+// Une fiche ouverte par un lien direct garde les onglets en dessous : « retour » y ramène.
 export const unstable_settings = { anchor: '(onglets)' };
 
 export default function Racine() {
@@ -37,6 +37,7 @@ export default function Racine() {
         }}
       >
         <Stack.Screen name="(onglets)" options={{ headerShown: false, title: 'Accueil' }} />
+        <Stack.Screen name="concours/[id]" options={{ title: 'Concours' }} />
       </Stack>
     </>
   );

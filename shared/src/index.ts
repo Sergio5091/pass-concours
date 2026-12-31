@@ -543,3 +543,57 @@ export interface CodePromoAdmin {
   ventes: number;                // paiements réussis avec ce code
   montant_fcfa: number;          // ce qu'ils ont rapporté
 }
+
+// ─────────────────────────────────────────────
+// Le candidat : connexion par code SMS et profil (écrans A2, A3, A18)
+// ─────────────────────────────────────────────
+
+/** Les diplômes proposés dans le profil de départ (A3), du plus bas au plus haut */
+export const DIPLOMES = [
+  { code: 'bepc', libelle: 'BEPC' },
+  { code: 'bac', libelle: 'BAC' },
+  { code: 'bts_dut', libelle: 'BTS / DUT' },
+  { code: 'licence', libelle: 'Licence' },
+  { code: 'master', libelle: 'Master' },
+] as const;
+export type CodeDiplome = (typeof DIPLOMES)[number]['code'];
+
+/** Réponse de POST /auth/code */
+export interface ReponseCode {
+  telephone: string;     // le numéro tel que le serveur l'a compris : +2290197000000
+  expire_dans_s: number; // le code vaut 600 secondes
+  renvoi_dans_s: number; // « Renvoyer dans 0:59 » : on peut redemander un code après ce délai
+}
+
+/** Le candidat connecté : GET /moi, PATCH /moi, et dans la réponse de POST /auth/verifier */
+export interface Candidat {
+  id: number;
+  telephone: string;
+  pays: string;
+  prenom: string | null;
+  nom: string | null;
+  date_naissance: string | null;    // AAAA-MM-JJ
+  diplome: CodeDiplome | null;
+  temps_revision_min: number | null; // temps de révision visé par jour
+  heure_rappel: string | null;      // HH:MM
+  cree_le: string;
+  profil_complet: boolean;          // prénom, nom, date de naissance et diplôme remplis
+}
+
+/** Réponse de POST /auth/verifier */
+export interface ReponseVerification {
+  jeton: string;      // à garder dans le téléphone, puis « Authorization: Bearer <jeton> » sur chaque appel
+  candidat: Candidat;
+  nouveau: boolean;   // vrai : le profil de départ (A3) n'est pas encore rempli
+}
+
+/** Ce que l'application envoie à PATCH /moi (tous les champs sont facultatifs) */
+export interface ProfilSaisie {
+  prenom?: string;
+  nom?: string;
+  date_naissance?: string;
+  diplome?: CodeDiplome;
+  temps_revision_min?: number | null;
+  heure_rappel?: string | null;
+  pays?: string;
+}

@@ -4,8 +4,12 @@ import cors from 'cors';
 import { pool } from './db';
 import { concours } from './routes/concours';
 import { admin } from './admin/routes';
+import { auth } from './routes/auth';
+import { moi } from './routes/moi';
 
 export const app = express();
+// Derrière Nginx ou Cloudflare : TRUST_PROXY=1 pour que la limite par adresse IP voie la vraie adresse du candidat
+if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY) || process.env.TRUST_PROXY);
 app.use(cors());           // le back-office (autre adresse) peut appeler l'API
 app.use(express.json({ limit: '2mb' })); // 2 Mo : un import de 500 QCM avec leurs explications tient dedans
 
@@ -16,6 +20,8 @@ app.get('/sante', async (_req, res) => {
 });
 
 app.use('/concours', concours);
+app.use('/auth', auth);   // application : connexion par code SMS
+app.use('/moi', moi);     // application : profil du candidat connecté
 app.use('/admin', admin); // back-office : connexion obligatoire (sauf /admin/connexion)
 
 // Adresse qui n'existe pas : un message lisible par le back-office (pas une page HTML)

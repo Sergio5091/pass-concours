@@ -42,7 +42,7 @@ git init && git add . && git commit -m "Départ du projet Pass Concours"
 2. Copie `api/.env.example` en `api/.env` et remplace `MOT_DE_PASSE` par le tien.
 3. Crée les tables puis ajoute les 8 concours du Bénin :
    ```bash
-   npm run db:init     # → « Base créée : 32 tables »
+   npm run db:init     # → « Base créée : 34 tables »
    npm run seed        # → une ligne ✔ par concours
    npm run seed:contenu  # → matières, thèmes, 142 QCM, 16 quiz et 7 tests de niveau, tous « à relire »
    npm run verifier    # affiche le parcours d'un candidat Douanes, pour contrôler
@@ -72,6 +72,10 @@ Routes déjà prêtes :
 | `GET /sante` | le serveur et la base répondent |
 | `GET /concours?pays=BJ` | la liste des concours publiés du Bénin |
 | `GET /concours/7` | la fiche complète : profils, étapes, épreuves, pièces, communiqués |
+| `POST /auth/code` | **application** : `{ telephone }` → envoie un code à 6 chiffres par SMS (voir « Connexion des candidats ») |
+| `POST /auth/verifier` | **application** : `{ telephone, code }` → `{ jeton, candidat, nouveau }` (`nouveau` : afficher le profil de départ A3) |
+| `POST /auth/deconnexion` | **application** (jeton) : ferme la session de ce téléphone |
+| `GET /moi` · `PATCH /moi` | **application** (jeton) : le profil du candidat · le modifier (prénom, nom, date de naissance, diplôme, temps de révision, heure du rappel, pays) |
 | `POST /admin/connexion` | e-mail + mot de passe → code de session (back-office) |
 | `GET /admin/moi` · `POST /admin/deconnexion` | le compte connecté · fermer sa session |
 | `GET /admin/sessions` · `DELETE /admin/sessions/:id` | les sessions ouvertes · en fermer une à distance |
@@ -106,6 +110,25 @@ Routes déjà prêtes :
 
 Ce que le back-office envoie est vérifié par `api/src/admin/saisie.ts` : chaque table y décrit ses champs une fois
 (`api/src/admin/concours.ts`, `api/src/admin/communiques.ts`, `api/src/admin/matieres.ts`, `api/src/admin/contenu.ts`). Un champ inconnu ou mal rempli est refusé avec un message clair.
+
+### Connexion des candidats (code par SMS)
+
+1. `POST /auth/code { "telephone": "01 97 00 00 00" }` : le serveur accepte `0197000000`, `+229…` ou `00229…`, mais seulement
+   un numéro béninois à 10 chiffres qui commence par 01. Il répond `{ telephone: "+2290197000000", expire_dans_s: 600, renvoi_dans_s: 60 }`.
+2. `POST /auth/verifier { telephone, code }` → `{ jeton, candidat, nouveau }`. L'application garde le jeton (expo-secure-store) et
+   l'envoie ensuite à chaque appel : `Authorization: Bearer <jeton>`. Si `nouveau` est vrai, elle montre le profil de départ (A3),
+   puis l'enregistre avec `PATCH /moi`.
+
+Règles : un code vaut **10 minutes** et ne sert qu'une fois ; un nouveau code au plus **toutes les 60 secondes** et **5 par heure**
+pour un numéro (le prix des SMS) ; **3 codes faux** bloquent le numéro **15 minutes** ; 20 demandes par heure au plus depuis une même
+adresse IP (derrière Nginx ou Cloudflare, mettre `TRUST_PROXY=1` dans `api/.env`). La base ne garde que l'empreinte des codes et des
+jetons. Une session de l'application dure 60 jours après la dernière ouverture. Les types des réponses sont dans `shared/` :
+`ReponseCode`, `ReponseVerification`, `Candidat`, `ProfilSaisie`, `DIPLOMES`.
+
+**Envoi des SMS :** pour l'instant `SMS_FOURNISSEUR=simulation` (valeur par défaut) : **aucun SMS ne part**, le code s'affiche
+dans le terminal de l'API (`[SMS simulé] +229… : Pass Concours : ton code est 123456…`). Pour brancher un vrai fournisseur : créer
+`api/src/sms/<nom>.ts` sur le modèle de `api/src/sms/simulation.ts`, l'ajouter dans `api/src/sms/index.ts`, puis mettre
+`SMS_FOURNISSEUR=<nom>` et ses clés dans `api/.env` (jamais sur GitHub).
 
 > **Alertes :** pour l'instant, `alerter` **enregistre** seulement l'alerte (date, nombre de candidats, qui l'a demandée).
 > Aucune notification ni aucun message WhatsApp ne part encore : l'envoi réel arrive en semaine 3 (Expo Notifications, WhatsApp).

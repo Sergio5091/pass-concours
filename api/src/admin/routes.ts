@@ -9,6 +9,8 @@ import { adminConcours } from './concours';
 import { adminContenu } from './contenu';
 import { adminMatieres } from './matieres';
 import { adminQuiz } from './quiz';
+import { adminSuivi } from './suivi';
+import { adminVentes } from './ventes';
 import { ErreurSaisie, Introuvable } from './saisie';
 import {
   DUREE_SESSION, hacherJeton, hachageFactice, noterEchec, nouveauJeton, oublierEchecs, tropDEssais, verifierMotDePasse,
@@ -99,6 +101,8 @@ admin.use(adminCommuniques);
 admin.use(adminMatieres);
 admin.use(adminContenu);
 admin.use(adminQuiz); // quiz et tests de niveau, faits de QCM
+admin.use(adminSuivi); // tableau de bord, signalements
+admin.use(adminVentes); // paiements, pass, candidats, codes promo (administrateurs seulement)
 
 // ───────── Erreurs : un message clair pour le back-office au lieu de « Erreur du serveur » ─────────
 admin.use((err: unknown, req: Request, res: Response, next: NextFunction) => {

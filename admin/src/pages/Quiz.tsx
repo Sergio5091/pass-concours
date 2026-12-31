@@ -15,11 +15,10 @@ import {
 } from '../api';
 import { Formulaire, type ChampForm, type Choix } from '../composants/Formulaire';
 import { ACTIONS } from '../statuts';
+import { raccourcisseur } from '../noms';
 import { BadgeStatut } from './Contenu';
 
 const momentFr = (d: string) => new Date(d).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
-/** « Douanes — recrutement de 150 fonctionnaires » → « Douanes » */
-const court = (nom: string) => nom.split(' — ')[0];
 
 const TEXTE: Record<TypeQuiz, { nouveau: string; aide: string }> = {
   quiz: {
@@ -68,6 +67,7 @@ export function PageQuiz() {
   const recharger = useCallback(() => listeQuiz(type).then((l) => { setListe(l); setErreur(''); }).catch((e) => setErreur(e.message)), [type]);
   useEffect(() => { recharger(); }, [recharger]);
 
+  const court = raccourcisseur(concours.map((c) => c.nom));
   const choisirType = (t: TypeQuiz) => { setType(t); setListe(null); setPanneau(null); };
   const choixConcours = concours.map((c) => ({ valeur: c.id, libelle: court(c.nom) + (c.publie ? '' : ' (non publié)') }));
   const choixMatieres = matieres.map((m) => ({ valeur: m.id, libelle: m.nom }));

@@ -2,6 +2,7 @@
 import type {
   Admin, CommuniqueAdmin, ConcoursAdminDetail, ConcoursAdminResume, DemandeTirage, FiltreContenu, ListeContenu, Matiere, MatiereAdmin,
   QuizAdmin, QuizResume, ReponseAlerte, ReponseConnexion, ResultatImport, ResultatTirage, StatutContenu, TypeQuiz,
+  CandidatAdmin, CodePromoAdmin, ListePaiements, ListeSignalements, StatutPaiement, TableauDeBord,
 } from '@pass-concours/shared';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
@@ -96,3 +97,22 @@ export const ecrireQuestionsQuiz = (id: number, questionIds: number[]) =>
   envoyer<null>('PUT', `/admin/quiz/${id}/questions`, { question_ids: questionIds });
 /** Ajoute à la fin des QCM tirés au hasard */
 export const tirerQuestions = (id: number, demande: DemandeTirage) => envoyer<ResultatTirage>('POST', `/admin/quiz/${id}/tirage`, demande);
+
+// ── Tableau de bord et signalements ──
+export const tableauDeBord = () => appeler<TableauDeBord>('/admin/tableau-de-bord');
+export type EtatSignalements = 'a_traiter' | 'traites' | 'tous';
+export const listeSignalements = (etat: EtatSignalements, page = 1) => appeler<ListeSignalements>(`/admin/signalements?etat=${etat}&page=${page}`);
+export const traiterSignalement = (id: number, reponse: string) => envoyer<null>('POST', `/admin/signalements/${id}/traiter`, { reponse });
+export const rouvrirSignalement = (id: number) => envoyer<null>('POST', `/admin/signalements/${id}/rouvrir`);
+
+// ── Paiements, pass, candidats, codes promo (administrateurs) ──
+export function listePaiements(statut: StatutPaiement | 'tous', q = '', page = 1) {
+  const p = new URLSearchParams({ statut, page: String(page) });
+  if (q.trim()) p.set('q', q.trim());
+  return appeler<ListePaiements>(`/admin/paiements?${p}`);
+}
+export const confirmerPaiement = (id: number, donnees: unknown) => envoyer<{ pass_id: number }>('POST', `/admin/paiements/${id}/confirmer`, donnees);
+export const paiementRembourse = (id: number, note: string) => envoyer<null>('POST', `/admin/paiements/${id}/rembourse`, { note });
+export const chercherCandidats = (q: string) => appeler<CandidatAdmin[]>(`/admin/candidats?q=${encodeURIComponent(q.trim())}`);
+export const ficheCandidat = (id: number) => appeler<CandidatAdmin>(`/admin/candidats/${id}`);
+export const listeCodesPromo = () => appeler<CodePromoAdmin[]>('/admin/codes-promo');

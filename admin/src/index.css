@@ -162,3 +162,17 @@ label.fichier input { position: absolute; inset: 0; opacity: 0; cursor: pointer;
 td.actions { display: flex; gap: 4px; flex-wrap: nowrap; }
 .bloc.ajout .filtres { margin: 8px 0; }
 .bloc.ajout .critere select { min-height: 34px; }
+
+/* Tableau de bord, signalements, paiements, codes promo */
+.chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.chiffre { display: flex; flex-direction: column; gap: 2px; }
+.chiffre b { font-family: 'Space Grotesk', Inter, sans-serif; font-size: 26px; }
+.a-faire { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.lien.souligne { text-decoration: underline; color: var(--vert-fonce); }
+.signalement { display: flex; flex-direction: column; gap: 8px; }
+.signalement blockquote { margin: 0; padding: 8px 12px; border-left: 3px solid var(--ambre); background: #FFF8E8; border-radius: 0 8px 8px 0; }
+.fiche-candidat { display: flex; flex-direction: column; gap: 10px; }
+.ligne-infos { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.badge.reussi { background: var(--vert-clair); color: var(--vert-fonce); }
+.badge.en_attente { background: #FFF1D6; color: #8A5A00; }
+.badge.echoue { background: #FDE7E5; color: #B42318; }

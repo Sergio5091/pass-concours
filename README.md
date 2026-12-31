@@ -44,7 +44,7 @@ git init && git add . && git commit -m "Départ du projet Pass Concours"
    ```bash
    npm run db:init     # → « Base créée : 32 tables »
    npm run seed        # → une ligne ✔ par concours
-   npm run seed:contenu  # → matières, thèmes, 122 QCM, 14 quiz et 6 tests de niveau, tous « à relire »
+   npm run seed:contenu  # → matières, thèmes, 142 QCM, 16 quiz et 7 tests de niveau, tous « à relire »
    npm run verifier    # affiche le parcours d'un candidat Douanes, pour contrôler
    ```
    ⚠️ `db:init` efface tout. À n'utiliser qu'au départ, jamais sur la vraie base en ligne.
@@ -96,6 +96,13 @@ Routes déjà prêtes :
 | `PUT /admin/quiz/:id/questions` | remplacer la liste des questions, dans l'ordre (`{ question_ids }`) |
 | `POST /admin/quiz/:id/tirage` | ajouter des QCM au hasard (`{ repartition: [{ matiere_id, nombre }], difficulte?, seulement_en_ligne? }`) |
 | `POST /admin/quiz/:id/statut` | même circuit que les QCM |
+| `GET /admin/tableau-de-bord` | inscrits, actifs, ventes (administrateurs), contenu par état, signalements, concours |
+| `GET /admin/signalements?etat=a_traiter` · `POST /admin/signalements/:id/traiter` · `/rouvrir` | les erreurs signalées par les candidats |
+| `GET /admin/paiements?statut=&q=` | les paiements (recherche par numéro ou référence) — administrateurs seulement, comme tout ce qui suit |
+| `POST /admin/paiements/:id/confirmer` · `/rembourse` | confirmer à la main (avec une note) et activer le pass · noter un remboursement (le pass s'arrête) |
+| `GET /admin/candidats?q=` · `GET /admin/candidats/:id` · `POST /admin/candidats/:id/pass` | retrouver un candidat · offrir un pass (motif obligatoire) |
+| `PATCH /admin/pass/:id` | changer la fin d'un pass (motif obligatoire, gardé dans l'historique) |
+| `GET` · `POST /admin/codes-promo` · `PATCH` · `DELETE /admin/codes-promo/:id` | les codes promo (suppression seulement s'il n'a jamais servi) |
 
 Ce que le back-office envoie est vérifié par `api/src/admin/saisie.ts` : chaque table y décrit ses champs une fois
 (`api/src/admin/concours.ts`, `api/src/admin/communiques.ts`, `api/src/admin/matieres.ts`, `api/src/admin/contenu.ts`). Un champ inconnu ou mal rempli est refusé avec un message clair.
@@ -140,12 +147,29 @@ une question sert dans plusieurs quiz, et une correction se voit partout.
 - Un concours qui a un test de niveau ou un quiz ne se supprime pas. `npm run seed` les garde : ils restent liés au
   concours réécrit.
 
-**Le contenu de départ** (`npm run seed:contenu`, fichiers dans `api/db/contenu/`) : 122 QCM écrits pour Pass Concours
-(aucun n'est copié d'une autre application ni d'un livre d'annales), avec une explication pour chacun, dans 10 matières
-(culture générale, français, mathématiques, tests psychotechniques, comptabilité, anglais, droit constitutionnel et
-administratif, droit pénal général, procédure pénale, procédure civile), 14 quiz et 6 tests de niveau (général, Douanes,
-Police républicaine, Justice, Forces armées rang et officiers). Tout arrive **à relire** : rien n'est en ligne tant
+**Le contenu de départ** (`npm run seed:contenu`, fichiers dans `api/db/contenu/`) : 142 QCM écrits pour Pass Concours
+(aucun n'est copié d'une autre application ni d'un livre d'annales), avec une explication pour chacun, dans 12 matières
+(culture générale, français, mathématiques, tests psychotechniques, comptabilité, anglais, histoire, foresterie,
+droit constitutionnel et administratif, droit pénal général, procédure pénale, procédure civile), 16 quiz et 7 tests
+de niveau (général, Douanes, Police républicaine, Justice, Eaux-Forêts-Chasse, Forces armées rang et officiers). Tout arrive **à relire** : rien n'est en ligne tant
 que l'équipe ne l'a pas relu. On peut relancer la commande sans risque : ce qui existe déjà est gardé tel quel.
+
+### Le suivi : tableau de bord, signalements, paiements, codes promo
+
+- **Tableau de bord** (la page d'accueil) : inscrits, actifs sur 7 jours, contenu par état, ce qui attend l'équipe
+  (à relire, erreurs signalées, paiements en attente) et, pour chaque concours publié, les candidats qui le suivent,
+  les QCM en ligne de ses matières et s'il a son test de niveau. Les ventes ne s'affichent que pour un administrateur.
+- **Signalements** : les erreurs signalées par les candidats, les plus anciennes d'abord (objectif : 48 h). « Ouvrir la
+  question » mène au QCM pour le corriger ; « Marquer traité » garde qui l'a traité et ce qui a été fait. Le numéro du
+  candidat est masqué.
+- **Paiements et pass** (administrateurs) : un pass s'active tout seul quand le prestataire confirme le paiement.
+  Si un candidat a payé et que rien n'arrive, vérifie sur le tableau de bord du prestataire, puis « Confirmer à la main »
+  avec une note. L'onglet Candidats retrouve un candidat par son numéro, montre ses pass et paiements, et permet
+  d'offrir un pass ou d'en changer la fin, toujours avec un motif.
+- **Codes promo** (administrateurs) : réduction en % ou en FCFA, pour un concours ou tous, limite d'utilisations et date
+  de fin. Un code qui a déjà servi ne change plus de nom et ne se supprime pas : on le désactive.
+- Les épreuves blanches n'ont pas de page : comme le prévoit le cahier des charges, l'application les fabrique à partir
+  des épreuves de chaque concours et du contenu en ligne.
 
 ### Les tests automatiques
 

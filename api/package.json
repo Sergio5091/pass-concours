@@ -14,7 +14,7 @@
     "verifier": "node scripts/verifier.js",
     "admin:creer": "tsx src/scripts/creer-admin.ts",
     "admin:deconnecter": "tsx src/scripts/deconnecter-admin.ts",
-    "test": "tsx --test test/*.test.ts"
+    "test": "tsx --test --test-concurrency=1 test/*.test.ts"
   },
   "dependencies": {
     "@pass-concours/shared": "*",

@@ -7,9 +7,14 @@ import { PageConcours } from './pages/Concours';
 import { PageQcmExercices, PageSujets } from './pages/Contenu';
 import { PageMatieres } from './pages/Matieres';
 import { PageQuiz } from './pages/Quiz';
+import { PageTableauDeBord } from './pages/TableauDeBord';
+import { PageSignalements } from './pages/Signalements';
+import { PagePaiements } from './pages/Paiements';
+import { PageCodesPromo } from './pages/CodesPromo';
 import { connexion, deconnexion, estConnecte, moi, surDeconnexion } from './api';
 
 const MENU = ['Tableau de bord', 'Concours', 'Communiqués', 'Matières', 'Questions (QCM)', 'Quiz et tests de niveau', 'Sujets de rédaction', 'Signalements', 'Paiements', 'Codes promo'];
+const ADMIN_SEULEMENT = ['Paiements', 'Codes promo']; // l'argent : les rédacteurs ne voient pas ces pages
 
 // Sans session valide, on montre l'écran de connexion ; sinon le back-office.
 export default function App() {
@@ -66,7 +71,10 @@ function Connexion({ onConnecte }: { onConnecte: (a: Admin) => void }) {
 }
 
 function BackOffice({ admin, onDeconnecte }: { admin: Admin; onDeconnecte: () => void }) {
-  const [page, setPage] = useState('Concours');
+  const [page, setPage] = useState('Tableau de bord');
+  const [questionOuverte, setQuestionOuverte] = useState<number | null>(null); // question ouverte depuis un signalement
+  const menu = MENU.filter((m) => admin.role === 'admin' || !ADMIN_SEULEMENT.includes(m));
+  const aller = (p: string) => { setPage(p); setConcoursCommuniques(null); setQuestionOuverte(null); };
   const [concoursCommuniques, setConcoursCommuniques] = useState<number | null>(null); // concours ouvert depuis sa fiche
   const ouvrirCommuniques = (id: number) => { setConcoursCommuniques(id); setPage('Communiqués'); };
   const seDeconnecter = () => deconnexion().finally(onDeconnecte);
@@ -75,9 +83,9 @@ function BackOffice({ admin, onDeconnecte }: { admin: Admin; onDeconnecte: () =>
       <aside className="menu">
         <div className="marque"><span className="pc">PC</span>Pass Concours · admin</div>
         <nav aria-label="Menu du back-office">
-          {MENU.map((m) => (
+          {menu.map((m) => (
             <button key={m} className={m === page ? 'actif' : ''} aria-current={m === page ? 'page' : undefined}
-              onClick={() => { setPage(m); setConcoursCommuniques(null); }}>{m}</button>
+              onClick={() => aller(m)}>{m}</button>
           ))}
         </nav>
         <div className="compte">
@@ -87,12 +95,16 @@ function BackOffice({ admin, onDeconnecte }: { admin: Admin; onDeconnecte: () =>
         </div>
       </aside>
       <main className="contenu">
-        {page === 'Concours' ? <PageConcours admin={admin} onCommuniques={ouvrirCommuniques} />
+        {page === 'Tableau de bord' ? <PageTableauDeBord admin={admin} onAller={aller} />
+          : page === 'Concours' ? <PageConcours admin={admin} onCommuniques={ouvrirCommuniques} />
           : page === 'Communiqués' ? <PageCommuniques concoursInitial={concoursCommuniques} />
           : page === 'Matières' ? <PageMatieres admin={admin} />
-          : page === 'Questions (QCM)' ? <PageQcmExercices />
+          : page === 'Questions (QCM)' ? <PageQcmExercices key={questionOuverte ?? 'liste'} ouvrir={questionOuverte} />
           : page === 'Quiz et tests de niveau' ? <PageQuiz />
           : page === 'Sujets de rédaction' ? <PageSujets />
+          : page === 'Signalements' ? <PageSignalements onOuvrirQuestion={(id) => { setQuestionOuverte(id); setPage('Questions (QCM)'); }} />
+          : page === 'Paiements' && admin.role === 'admin' ? <PagePaiements />
+          : page === 'Codes promo' && admin.role === 'admin' ? <PageCodesPromo />
           : <><h1>{page}</h1><p className="muet">Page à construire (voir la maquette dans le fichier des maquettes).</p></>}
       </main>
     </div>

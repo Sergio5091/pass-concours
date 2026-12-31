@@ -428,3 +428,118 @@ export interface ResultatTirage {
   ajoutees: number;
   manques: { matiere: string; demandees: number; trouvees: number }[]; // pas assez de QCM disponibles
 }
+
+// ─────────────────────────────────────────────
+// Back-office : tableau de bord, signalements, paiements et pass, codes promo
+// ─────────────────────────────────────────────
+/** GET /admin/tableau-de-bord */
+export interface TableauDeBord {
+  candidats: { total: number; nouveaux_7j: number; actifs_7j: number };
+  /** Vide pour un rédacteur : l'argent est réservé aux administrateurs */
+  ventes: { pass_vendus: number; montant_fcfa: number; ce_mois_fcfa: number; paiements_en_attente: number; paiements_echoues_7j: number } | null;
+  contenu: { type: string; brouillon: number; a_relire: number; publiee: number; retiree: number }[]; // QCM, exercices, sujets, quiz
+  signalements_a_traiter: number;
+  /** Par concours publié : les candidats qui le suivent, les pass vendus, le contenu en ligne de ses matières */
+  concours: {
+    id: number; nom: string; statut: StatutConcours; date_fin_dossier: string | null;
+    suiveurs: number; pass_vendus: number | null; qcm_en_ligne: number; test_niveau: boolean; // pass_vendus : vide pour un rédacteur
+  }[];
+}
+
+/** Une ligne de la page Signalements */
+export interface SignalementAdmin {
+  id: number;
+  question_id: number;
+  question: string;      // le début de l'énoncé
+  matiere: string;
+  statut_question: StatutContenu;
+  message: string;       // ce que le candidat a écrit
+  candidat: string | null; // téléphone masqué (+229 •• •• 12 34)
+  cree_le: string;
+  traite: boolean;
+  traite_le: string | null;
+  traite_par_nom: string | null;
+  reponse: string | null;
+}
+export interface ListeSignalements {
+  elements: SignalementAdmin[];
+  total: number;
+  a_traiter: number;
+  traites: number;
+}
+
+export type TypePass = 'un_concours' | 'trois_concours';
+export const LIBELLE_TYPE_PASS: Record<TypePass, string> = { un_concours: 'Pass 1 concours', trois_concours: 'Pass 3 concours' };
+export const TYPES_PASS = Object.keys(LIBELLE_TYPE_PASS) as TypePass[];
+export const CONCOURS_PAR_PASS: Record<TypePass, number> = { un_concours: 1, trois_concours: 3 };
+
+export type StatutPaiement = 'en_attente' | 'reussi' | 'echoue' | 'rembourse';
+export const LIBELLE_STATUT_PAIEMENT: Record<StatutPaiement, string> = {
+  en_attente: 'En attente', reussi: 'Réussi', echoue: 'Échoué', rembourse: 'Remboursé',
+};
+export const STATUTS_PAIEMENT = Object.keys(LIBELLE_STATUT_PAIEMENT) as StatutPaiement[];
+
+/** Une ligne de la page Paiements */
+export interface PaiementAdmin {
+  id: number;
+  candidat_id: number;
+  telephone: string;
+  candidat_nom: string | null;
+  montant: number;
+  operateur: string | null;
+  prestataire: string;
+  reference_externe: string;
+  statut: StatutPaiement;
+  code_promo: string | null;
+  cree_le: string;
+  confirme_le: string | null;
+  confirme_par_nom: string | null;
+  note_admin: string | null;
+  pass_id: number | null;  // le pass activé par ce paiement, s'il y en a un
+}
+export interface ListePaiements {
+  elements: PaiementAdmin[];
+  total: number;
+  compte: Record<StatutPaiement | 'tous', number>;
+}
+
+export interface PassAdmin {
+  id: number;
+  type: TypePass;
+  concours: { id: number; nom: string }[];
+  expire_le: string;
+  cree_le: string;
+  paiement_id: number | null;
+  active_par_nom: string | null; // vide = acheté normalement
+  motif: string | null;
+  actif: boolean;                // pas encore expiré
+}
+
+/** GET /admin/candidats?q=… : la fiche d'un candidat, pour l'aider (paiement bloqué, pass) */
+export interface CandidatAdmin {
+  id: number;
+  telephone: string;
+  nom: string | null;
+  pays: string;
+  cree_le: string;
+  concours_suivis: string[];
+  pass: PassAdmin[];
+  paiements: PaiementAdmin[];
+}
+
+/** Un code promo (page Codes promo) */
+export interface CodePromoAdmin {
+  id: number;
+  code: string;
+  reduction_pourcent: number | null;
+  reduction_fcfa: number | null;
+  concours_id: number | null;
+  concours: string | null;       // vide = tous les concours
+  utilisations_max: number | null; // vide = sans limite
+  utilisations: number;
+  valable_jusqu_au: string | null;
+  actif: boolean;
+  cree_le: string;
+  ventes: number;                // paiements réussis avec ce code
+  montant_fcfa: number;          // ce qu'ils ont rapporté
+}
